@@ -1,11 +1,6 @@
-import express from "express";
+import { app } from "./app.js";
 
-const app = express();
 const port = Number(process.env.PORT ?? 3000);
-
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
 
 app.listen(port, () => {
   console.log(`API escuchando en http://localhost:${port}`);
