@@ -3,14 +3,8 @@ node_modules
 .env.*
 !.env.example
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 *.db
 dist
-*.sqlite-wal
-*.sqlite-shm
-data/
-*.sqlite-wal
-*.sqlite-shm
-data/
-*.sqlite-wal
-*.sqlite-shm
 data/
