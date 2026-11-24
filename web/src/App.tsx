@@ -1,5 +1,4 @@
-import { ActivityList } from "./components/ActivityList";
-import { activities } from "./data/activities";
+import { HomePage } from "./pages/HomePage";
 
 export default function App() {
   return (
@@ -13,7 +12,7 @@ export default function App() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <ActivityList activities={activities} />
+        <HomePage />
       </main>
     </div>
   );
