@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { ActivityFilterBar } from "../components/ActivityFilterBar";
@@ -8,6 +9,7 @@ import { filtersToParams, parseFilters } from "../lib/parseFilters";
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
+  useDocumentTitle("Reservas Excursiones Islandia");
   const filters = useMemo(() => parseFilters(params), [params]);
   const visible = useMemo(() => filterActivities(activities, filters), [filters]);
 
