@@ -5,3 +5,12 @@ node_modules
 *.sqlite
 *.db
 dist
+*.sqlite-wal
+*.sqlite-shm
+data/
+*.sqlite-wal
+*.sqlite-shm
+data/
+*.sqlite-wal
+*.sqlite-shm
+data/
