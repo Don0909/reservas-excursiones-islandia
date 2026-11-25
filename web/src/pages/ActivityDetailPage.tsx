@@ -1,8 +1,10 @@
 import { Link, useLocation, useParams } from "react-router";
+import { ApiError } from "../api/client";
+import { useActivity } from "../api/queries";
+import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBackSearch } from "../lib/backSearch";
 import { categoryInfo } from "../lib/categories";
-import { findActivityBySlug } from "../lib/findActivity";
 import { formatDuration } from "../lib/formatDuration";
 import { formatPrice } from "../lib/formatPrice";
 import { NotFoundPage } from "./NotFoundPage";
@@ -10,16 +12,22 @@ import { NotFoundPage } from "./NotFoundPage";
 export function ActivityDetailPage() {
   const { slug } = useParams();
   const location = useLocation();
-  const activity = findActivityBySlug(slug);
+  const { data: activity, isPending, error, refetch } = useActivity(slug);
+
+  const notFound = error instanceof ApiError && error.status === 404;
 
   useDocumentTitle(
     activity
       ? `${activity.title} | Reservas Excursiones Islandia`
-      : "Page not found | Reservas Excursiones Islandia",
+      : notFound
+        ? "Page not found | Reservas Excursiones Islandia"
+        : "Reservas Excursiones Islandia",
   );
 
-  if (!activity) {
-    return <NotFoundPage message="We could not find that activity." />;
+  if (activity === undefined) {
+    if (isPending) return <LoadingMessage text="Loading activity…" />;
+    if (notFound) return <NotFoundPage message="We could not find that activity." />;
+    return <ErrorMessage error={error} onRetry={() => void refetch()} />;
   }
 
   const category = categoryInfo[activity.category];

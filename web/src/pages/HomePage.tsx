@@ -1,17 +1,20 @@
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
+import { useActivities } from "../api/queries";
 import { ActivityFilterBar } from "../components/ActivityFilterBar";
 import { ActivityList } from "../components/ActivityList";
-import { activities } from "../data/activities";
-import { filterActivities, type ActivityFilters } from "../lib/filterActivities";
+import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import type { ActivityFilters } from "../lib/filterActivities";
 import { filtersToParams, parseFilters } from "../lib/parseFilters";
 
 export function HomePage() {
-  const [params, setParams] = useSearchParams();
   useDocumentTitle("Reservas Excursiones Islandia");
+  const [params, setParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(params), [params]);
-  const visible = useMemo(() => filterActivities(activities, filters), [filters]);
+  const debouncedFilters = useDebouncedValue(filters, 300);
+  const { data, isPending, isFetching, error, refetch } = useActivities(debouncedFilters);
 
   function updateFilters(changes: Partial<ActivityFilters>) {
     setParams(filtersToParams({ ...filters, ...changes }), { replace: true });
@@ -24,10 +27,21 @@ export function HomePage() {
         onChange={updateFilters}
         onClear={() => setParams(new URLSearchParams(), { replace: true })}
       />
-      <p className="mb-4 text-sm text-slate-400" aria-live="polite">
-        Showing {visible.length} of {activities.length} activities
-      </p>
-      <ActivityList activities={visible} />
+      {data === undefined ? (
+        isPending ? (
+          <LoadingMessage text="Loading activities…" />
+        ) : (
+          <ErrorMessage error={error} onRetry={() => void refetch()} />
+        )
+      ) : (
+        <>
+          <p className="mb-4 text-sm text-slate-400" aria-live="polite">
+            Showing {data.length} {data.length === 1 ? "activity" : "activities"}
+            {isFetching ? " · updating…" : ""}
+          </p>
+          <ActivityList activities={data} />
+        </>
+      )}
     </>
   );
 }
