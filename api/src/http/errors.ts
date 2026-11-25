@@ -14,3 +14,20 @@ export function sendError(
 ) {
   res.status(status).json({ error: { code, message, ...(details ? { details } : {}) } });
 }
+
+export function sendValidationError(
+  res: Response,
+  code: string,
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
+) {
+  sendError(
+    res,
+    400,
+    code,
+    "Some fields are not valid.",
+    issues.map((issue) => ({
+      field: issue.path.map(String).join("."),
+      message: issue.message,
+    })),
+  );
+}
