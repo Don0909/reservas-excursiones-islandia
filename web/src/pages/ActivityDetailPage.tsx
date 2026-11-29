@@ -65,15 +65,15 @@ export function ActivityDetailPage() {
               <dd className="font-semibold">{activity.maxGuestsPerDay}</dd>
             </div>
           </dl>
-          <button
-            type="button"
-            disabled
-            className="mt-4 cursor-not-allowed rounded-lg bg-slate-700 px-4 py-3 text-sm font-semibold text-slate-400"
-          >
-            Booking coming soon
-          </button>
         </div>
       </div>
+      <section className="mt-10 max-w-xl" aria-labelledby="booking-heading">
+        <h3 id="booking-heading" className="mb-4 text-xl font-semibold">
+          Book this activity
+        </h3>
+        <BookingForm activity={activity} />
+      </section>
     </article>
   );
 }
+import { BookingForm } from "../components/BookingForm";
