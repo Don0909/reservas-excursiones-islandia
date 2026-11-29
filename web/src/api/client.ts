@@ -32,6 +32,15 @@ function isErrorBody(
   const { code, message } = error as { code?: unknown; message?: unknown };
   return typeof code === "string" && typeof message === "string";
 }
+
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "AbortError"
+  );
+}
+
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
@@ -39,6 +48,7 @@ async function readJson(response: Response): Promise<unknown> {
     return null;
   }
 }
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const init: RequestInit = {
     method: options.method ?? "GET",
@@ -54,7 +64,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   try {
     response = await fetch(path, init);
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (isAbortError(error)) throw error;
     throw new ApiError(
       0,
       "network_error",

@@ -4,7 +4,7 @@ import { apiRequest } from "./client";
 function mockFetch(result: Response | Error) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result))),
+    vi.fn(() => (result instanceof Response ? Promise.resolve(result) : Promise.reject(result))),
   );
 }
 
