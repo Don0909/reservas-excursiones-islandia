@@ -32,3 +32,9 @@ export const lookupSchema = z
 export const availabilityQuerySchema = z.object({
   date: z.string().refine(isRealDate, "must be a real date in YYYY-MM-DD format"),
 });
+export const idempotencyKeySchema = z
+  .string()
+  .regex(
+    /^[A-Za-z0-9_-]{16,64}$/,
+    "must be 16 to 64 characters: letters, digits, hyphens or underscores",
+  );

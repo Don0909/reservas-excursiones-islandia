@@ -4,7 +4,12 @@ import { sendError, sendValidationError } from "./http/errors.js";
 import { findActivityBySlug, listActivities } from "./repositories/activities.js";
 import { createBooking, findBooking, getAvailability } from "./repositories/bookings.js";
 import { activityQuerySchema } from "./validation/activityQuery.js";
-import { availabilityQuerySchema, bookingSchema, lookupSchema } from "./validation/booking.js";
+import {
+  availabilityQuerySchema,
+  bookingSchema,
+  idempotencyKeySchema,
+  lookupSchema,
+} from "./validation/booking.js";
 
 export interface AppOptions {
   now?: () => Date;
@@ -59,29 +64,58 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}) {
   });
 
   app.post("/api/bookings", (req, res) => {
+    let idempotencyKey: string | undefined;
+    const keyHeader = req.get("Idempotency-Key");
+    if (keyHeader !== undefined) {
+      const parsedKey = idempotencyKeySchema.safeParse(keyHeader);
+      if (!parsedKey.success) {
+        sendError(res, 400, "invalid_idempotency_key", "The Idempotency-Key header is not valid.", [
+          {
+            field: "Idempotency-Key",
+            message: parsedKey.error.issues[0]?.message ?? "is not valid",
+          },
+        ]);
+        return;
+      }
+      idempotencyKey = parsedKey.data;
+    }
+
     const parsed = bookingSchema(now()).safeParse(req.body);
     if (!parsed.success) {
       sendValidationError(res, "invalid_body", parsed.error.issues);
       return;
     }
 
-    const result = createBooking(db, parsed.data);
-    if (result.status === "activity_not_found") {
-      sendError(res, 404, "activity_not_found", "Activity not found.");
-      return;
+    const result = createBooking(db, { ...parsed.data, idempotencyKey });
+    switch (result.status) {
+      case "activity_not_found":
+        sendError(res, 404, "activity_not_found", "Activity not found.");
+        return;
+      case "idempotency_key_reused":
+        sendError(
+          res,
+          422,
+          "idempotency_key_reused",
+          "This Idempotency-Key was already used with different booking data.",
+        );
+        return;
+      case "not_enough_capacity":
+        sendError(
+          res,
+          409,
+          "not_enough_capacity",
+          result.available === 0
+            ? "This activity is sold out on the selected date."
+            : `Only ${result.available} spots are left on the selected date.`,
+        );
+        return;
+      case "already_created":
+        res.set("Idempotent-Replayed", "true").status(200).json(result.booking);
+        return;
+      case "created":
+        res.status(201).json(result.booking);
+        return;
     }
-    if (result.status === "not_enough_capacity") {
-      sendError(
-        res,
-        409,
-        "not_enough_capacity",
-        result.available === 0
-          ? "This activity is sold out on the selected date."
-          : `Only ${result.available} spots are left on the selected date.`,
-      );
-      return;
-    }
-    res.status(201).json(result.booking);
   });
 
   app.post("/api/bookings/lookup", (req, res) => {

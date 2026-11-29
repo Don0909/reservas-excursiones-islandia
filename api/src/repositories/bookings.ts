@@ -8,6 +8,7 @@ export interface NewBooking {
   guests: number;
   customerName: string;
   customerEmail: string;
+  idempotencyKey?: string;
 }
 
 export interface Booking {
@@ -24,6 +25,8 @@ export interface Booking {
 
 export type CreateBookingResult =
   | { status: "created"; booking: Booking }
+  | { status: "already_created"; booking: Booking }
+  | { status: "idempotency_key_reused" }
   | { status: "activity_not_found" }
   | { status: "not_enough_capacity"; available: number };
 
@@ -44,6 +47,15 @@ interface BookingRow {
   status: "confirmed" | "cancelled";
   total_price_isk: number;
   created_at: string;
+}
+
+interface PreviousBookingRow {
+  reference_code: string;
+  activity_slug: string;
+  date: string;
+  guests: number;
+  customer_name: string;
+  customer_email: string;
 }
 
 const bookingSelect = `
@@ -97,6 +109,13 @@ function countBooked(db: DatabaseSync, activityId: number, date: string): number
   return Number(row.booked);
 }
 
+function findByReferenceCode(db: DatabaseSync, code: string): Booking {
+  const row = db.prepare(`${bookingSelect} WHERE b.reference_code = ?`).get(code) as unknown as
+    BookingRow | undefined;
+  if (row === undefined) throw new Error("The booking was not found");
+  return toBooking(row);
+}
+
 export function getAvailability(
   db: DatabaseSync,
   slug: string,
@@ -118,6 +137,32 @@ export function getAvailability(
 
 export function createBooking(db: DatabaseSync, input: NewBooking): CreateBookingResult {
   return withTransaction(db, (): CreateBookingResult => {
+    if (input.idempotencyKey !== undefined) {
+      const previous = db
+        .prepare(
+          `SELECT b.reference_code, a.slug AS activity_slug, b.date, b.guests,
+                  b.customer_name, b.customer_email
+           FROM bookings b
+           JOIN activities a ON a.id = b.activity_id
+           WHERE b.idempotency_key = ?`,
+        )
+        .get(input.idempotencyKey) as unknown as PreviousBookingRow | undefined;
+
+      if (previous !== undefined) {
+        const sameRequest =
+          previous.activity_slug === input.activitySlug &&
+          previous.date === input.date &&
+          previous.guests === input.guests &&
+          previous.customer_name === input.customerName &&
+          previous.customer_email === input.customerEmail;
+        if (!sameRequest) return { status: "idempotency_key_reused" };
+        return {
+          status: "already_created",
+          booking: findByReferenceCode(db, previous.reference_code),
+        };
+      }
+    }
+
     const activity = db
       .prepare("SELECT id, max_guests_per_day FROM activities WHERE slug = ?")
       .get(input.activitySlug) as unknown as { id: number; max_guests_per_day: number } | undefined;
@@ -130,14 +175,19 @@ export function createBooking(db: DatabaseSync, input: NewBooking): CreateBookin
     const code = newUniqueCode(db);
     db.prepare(
       `INSERT INTO bookings
-        (reference_code, activity_id, date, guests, customer_name, customer_email)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(code, activity.id, input.date, input.guests, input.customerName, input.customerEmail);
+        (reference_code, activity_id, date, guests, customer_name, customer_email, idempotency_key)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      code,
+      activity.id,
+      input.date,
+      input.guests,
+      input.customerName,
+      input.customerEmail,
+      input.idempotencyKey ?? null,
+    );
 
-    const row = db.prepare(`${bookingSelect} WHERE b.reference_code = ?`).get(code) as unknown as
-      BookingRow | undefined;
-    if (row === undefined) throw new Error("The booking was not found after being created");
-    return { status: "created", booking: toBooking(row) };
+    return { status: "created", booking: findByReferenceCode(db, code) };
   });
 }
 
