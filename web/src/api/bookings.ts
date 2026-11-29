@@ -41,3 +41,11 @@ export function fetchAvailability(
     { signal },
   );
 }
+export interface LookupRequest {
+  referenceCode: string;
+  customerEmail: string;
+}
+
+export function lookupBooking(request: LookupRequest): Promise<Booking> {
+  return apiRequest<Booking>("/api/bookings/lookup", { method: "POST", body: request });
+}

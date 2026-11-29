@@ -9,7 +9,7 @@ export interface BookingFormValues {
 
 export type BookingFormErrors = Partial<Record<keyof BookingFormValues, string>>;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateBooking(
   values: BookingFormValues,

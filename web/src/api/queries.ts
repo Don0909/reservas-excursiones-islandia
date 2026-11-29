@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ActivityFilters } from "../lib/filterActivities";
 import { fetchActivities, fetchActivity } from "./activities";
-import { createBooking, fetchAvailability } from "./bookings";
+import { createBooking, fetchAvailability, lookupBooking } from "./bookings";
 
 export function useActivities(filters: ActivityFilters) {
   return useQuery({
@@ -35,4 +35,8 @@ export function useCreateBooking() {
     onSettled: (_data, _error, variables) =>
       queryClient.invalidateQueries({ queryKey: ["availability", variables.activitySlug] }),
   });
+}
+
+export function useLookupBooking() {
+  return useMutation({ mutationFn: lookupBooking, gcTime: 0 });
 }
