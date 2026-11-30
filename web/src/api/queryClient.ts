@@ -4,6 +4,7 @@ import { ApiError } from "./client";
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: "always",
       staleTime: 30_000,
       refetchOnWindowFocus: false,
       retry: (failureCount, error) => {
@@ -11,6 +12,9 @@ export const queryClient = new QueryClient({
           error instanceof ApiError && error.status >= 400 && error.status < 500;
         return !isClientError && failureCount < 2;
       },
+    },
+    mutations: {
+      networkMode: "always",
     },
   },
 });

@@ -32,11 +32,12 @@ export function useCreateBooking() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createBooking,
+    networkMode: "always",
     onSettled: (_data, _error, variables) =>
       queryClient.invalidateQueries({ queryKey: ["availability", variables.activitySlug] }),
   });
 }
 
 export function useLookupBooking() {
-  return useMutation({ mutationFn: lookupBooking, gcTime: 0 });
+  return useMutation({ mutationFn: lookupBooking, networkMode: "always", gcTime: 0 });
 }

@@ -20,6 +20,10 @@ export interface NewBookingRequest {
   customerEmail: string;
 }
 
+export interface CreateBookingVariables extends NewBookingRequest {
+  idempotencyKey: string;
+}
+
 export interface Availability {
   date: string;
   maxGuests: number;
@@ -27,8 +31,20 @@ export interface Availability {
   available: number;
 }
 
-export function createBooking(request: NewBookingRequest): Promise<Booking> {
-  return apiRequest<Booking>("/api/bookings", { method: "POST", body: request });
+export interface LookupRequest {
+  referenceCode: string;
+  customerEmail: string;
+}
+
+export function createBooking({
+  idempotencyKey,
+  ...request
+}: CreateBookingVariables): Promise<Booking> {
+  return apiRequest<Booking>("/api/bookings", {
+    method: "POST",
+    body: request,
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
 }
 
 export function fetchAvailability(
@@ -40,10 +56,6 @@ export function fetchAvailability(
     `/api/activities/${encodeURIComponent(slug)}/availability?date=${encodeURIComponent(date)}`,
     { signal },
   );
-}
-export interface LookupRequest {
-  referenceCode: string;
-  customerEmail: string;
 }
 
 export function lookupBooking(request: LookupRequest): Promise<Booking> {

@@ -32,10 +32,12 @@ interface MockOptions {
 
 function mockApi(options: MockOptions = {}) {
   const posts: unknown[] = [];
+  const keys: (string | undefined)[] = [];
   const available = options.available ?? 24;
   const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === "POST") {
       posts.push(JSON.parse(String(init.body)));
+      keys.push((init.headers as Record<string, string>)["Idempotency-Key"]);
       return Promise.resolve(
         options.post ? options.post() : Response.json(createdBooking, { status: 201 }),
       );
@@ -53,7 +55,7 @@ function mockApi(options: MockOptions = {}) {
     );
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { posts };
+  return { posts, keys };
 }
 
 function renderForm() {
@@ -133,6 +135,20 @@ describe("BookingForm", () => {
     ]);
   });
 
+  it("sends an idempotency key in a header, not in the body", async () => {
+    const { posts, keys } = mockApi();
+    const user = userEvent.setup();
+    renderForm();
+
+    await fillForm(user);
+    await user.click(bookButton());
+    await screen.findByText("RI-ABCDEFGHJK");
+
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+    expect(JSON.stringify(posts[0])).not.toContain(keys[0] as string);
+  });
+
   it("does not send twice when the button is pressed repeatedly", async () => {
     const { posts } = mockApi({ post: () => new Promise<Response>(() => {}) });
     const user = userEvent.setup();
@@ -183,6 +199,51 @@ describe("BookingForm", () => {
       await screen.findByText("Could not reach the server. Check your connection and try again."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveValue("ana@example.com");
+  });
+
+  it("retries with the same key after a network failure, so it is safe to try again", async () => {
+    let calls = 0;
+    const { keys } = mockApi({
+      post: () =>
+        calls++ === 0
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : Response.json(createdBooking, { status: 201 }),
+    });
+    const user = userEvent.setup();
+    renderForm();
+
+    await fillForm(user);
+    await user.click(bookButton());
+    expect(await screen.findByText(/safe to try again/i)).toBeInTheDocument();
+
+    await user.click(bookButton());
+    expect(await screen.findByText("RI-ABCDEFGHJK")).toBeInTheDocument();
+
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("uses a new key when the user changes the data after a failure", async () => {
+    let calls = 0;
+    const { keys } = mockApi({
+      post: () =>
+        calls++ === 0
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : Response.json(createdBooking, { status: 201 }),
+    });
+    const user = userEvent.setup();
+    renderForm();
+
+    await fillForm(user);
+    await user.click(bookButton());
+    await screen.findByText(/safe to try again/i);
+
+    await user.type(screen.getByLabelText("Full name"), " Maria");
+    await user.click(bookButton());
+    await screen.findByText("RI-ABCDEFGHJK");
+
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 
   it("shows field errors sent by the server next to their field", async () => {

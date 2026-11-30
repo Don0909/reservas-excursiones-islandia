@@ -77,4 +77,19 @@ describe("apiRequest", () => {
     expect(init.body).toBe(JSON.stringify({ a: 1 }));
     expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
   });
+
+  it("sends custom headers together with the body headers", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({ ok: true })));
+    vi.stubGlobal("fetch", fetchMock);
+    await apiRequest("/api/bookings", {
+      method: "POST",
+      body: {},
+      headers: { "Idempotency-Key": "abc" },
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers["Idempotency-Key"]).toBe("abc");
+    expect(headers["Content-Type"]).toBe("application/json");
+  });
 });

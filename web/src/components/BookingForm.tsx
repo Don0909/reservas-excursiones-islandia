@@ -5,6 +5,7 @@ import { describeError } from "../api/errors";
 import { useAvailability, useCreateBooking } from "../api/queries";
 import { addDays, isRealDate, toIsoDate } from "../lib/dates";
 import { formatPrice } from "../lib/formatPrice";
+import { newIdempotencyKey } from "../lib/idempotencyKey";
 import {
   validateBooking,
   type BookingFormErrors,
@@ -53,6 +54,7 @@ export function BookingForm({ activity }: BookingFormProps) {
   const [values, setValues] = useState<BookingFormValues>(emptyValues);
   const [errors, setErrors] = useState<BookingFormErrors>({});
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
   const mutation = useCreateBooking();
 
   const today = toIsoDate(now);
@@ -61,9 +63,12 @@ export function BookingForm({ activity }: BookingFormProps) {
   const dateIsUsable = isRealDate(values.date) && values.date >= today && values.date <= lastDay;
   const availability = useAvailability(activity.slug, dateIsUsable ? values.date : undefined);
   const total = activity.priceIsk * (Number(values.guests) || 1);
+  const networkFailed =
+    mutation.error instanceof ApiError && mutation.error.code === "network_error";
 
   function updateField(name: keyof BookingFormValues, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
+    setIdempotencyKey(newIdempotencyKey());
     setErrors((current) => {
       if (current[name] === undefined) return current;
       const next = { ...current };
@@ -98,10 +103,16 @@ export function BookingForm({ activity }: BookingFormProps) {
         guests: Number(values.guests),
         customerName: values.customerName.trim(),
         customerEmail: values.customerEmail.trim(),
+        idempotencyKey,
       },
       {
         onSuccess: (created) => setBooking(created),
-        onError: (error) => setErrors(fieldErrorsFromApi(error)),
+        onError: (error) => {
+          setErrors(fieldErrorsFromApi(error));
+          if (error instanceof ApiError && error.code === "idempotency_key_reused") {
+            setIdempotencyKey(newIdempotencyKey());
+          }
+        },
       },
     );
   }
@@ -142,6 +153,7 @@ export function BookingForm({ activity }: BookingFormProps) {
             setBooking(null);
             setValues(emptyValues);
             setErrors({});
+            setIdempotencyKey(newIdempotencyKey());
             mutation.reset();
           }}
         >
@@ -234,12 +246,17 @@ export function BookingForm({ activity }: BookingFormProps) {
       </div>
 
       {mutation.isError && (
-        <p
+        <div
           role="alert"
           className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-200"
         >
-          {describeError(mutation.error)}
-        </p>
+          <p>{describeError(mutation.error)}</p>
+          {networkFailed && (
+            <p className="mt-1 text-xs text-red-300/80">
+              It is safe to try again: the same booking is never created twice.
+            </p>
+          )}
+        </div>
       )}
 
       <button
