@@ -1,3 +1,130 @@
 # Reservas Excursiones Islandia
 
-Proyecto en construcción.
+![CI](https://github.com/Don0909/reservas-excursiones-islandia/actions/workflows/ci.yml/badge.svg)
+
+A small full-stack booking app for day tours in Iceland: browse activities, check live availability and book a spot. It is a portfolio project, built to practise a modern TypeScript stack and to handle the failure cases that real booking systems have to deal with.
+
+> **Demo project.** All activities and data are fictional and not affiliated with any real company. Please do not enter real personal data: names and emails are stored in a local SQLite file.
+
+## Features
+
+- Browse activities, filter by category, maximum price and text search. Filters live in the URL, so they survive a reload and can be shared.
+- Activity detail pages, with a proper 404 for unknown activities.
+- Booking form with validation in the browser and again on the server, plus live availability for the chosen date.
+- **No overbooking:** checking the remaining capacity and saving the booking happen in a single database transaction.
+- **Safe retries:** every booking attempt carries an `Idempotency-Key`, so retrying after a network failure never creates a duplicate booking.
+- "My bookings": look up a booking with its reference code and email. A wrong code and a wrong email get the identical answer, so nobody can find out which codes exist.
+
+## Tech stack
+
+| Area     | Tools                                                                          |
+| -------- | ------------------------------------------------------------------------------ |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query            |
+| Backend  | Node.js, Express, TypeScript, Zod, SQLite (`node:sqlite`)                      |
+| Testing  | Vitest, Testing Library, Supertest                                             |
+| Tooling  | ESLint, Prettier, GitHub Actions (format check, lint, tests and build on push) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser["React + TypeScript (Vite)"] -- "/api (proxied in development)" --> API["Express + TypeScript"]
+  API --> DB[("SQLite")]
+```
+
+The browser only talks to the API, never to the database. The API validates every input, queries SQLite and answers with JSON. All errors share one format: `{ "error": { "code", "message", "details" } }`.
+
+## Getting started
+
+Requirements: Node.js 26 (the version is pinned in `.nvmrc`; with nvm, run `nvm install`) and npm.
+
+```bash
+git clone https://github.com/Don0909/reservas-excursiones-islandia.git
+cd reservas-excursiones-islandia
+```
+
+Start the API (terminal 1):
+
+```bash
+cd api
+npm ci
+npm run seed   # creates data/reservas.sqlite with demo activities
+npm run dev    # http://localhost:3000
+```
+
+Start the web app (terminal 2):
+
+```bash
+cd web
+npm ci
+npm run dev    # http://localhost:5173
+```
+
+Open http://localhost:5173. In development Vite proxies `/api` to the API, so there is no CORS setup to worry about. No `.env` file is needed: the API reads two optional environment variables, `PORT` (default `3000`) and `DB_PATH` (default `data/reservas.sqlite`).
+
+Useful commands, in both `api` and `web`:
+
+```bash
+npm run test          # run the tests
+npm run lint          # ESLint
+npm run format:check  # Prettier, without changing files
+npm run build         # type-check and build
+```
+
+## API
+
+| Method | Path                                       | Description                                                   |
+| ------ | ------------------------------------------ | ------------------------------------------------------------- |
+| GET    | `/api/health`                              | Health check                                                  |
+| GET    | `/api/activities`                          | List activities. Optional `category`, `maxPrice` and `search` |
+| GET    | `/api/activities/:slug`                    | Activity detail                                               |
+| GET    | `/api/activities/:slug/availability?date=` | Spots left on a date (`YYYY-MM-DD`)                           |
+| POST   | `/api/bookings`                            | Create a booking. Optional `Idempotency-Key` header           |
+| POST   | `/api/bookings/lookup`                     | Find a booking by `referenceCode` and `customerEmail`         |
+
+## Design decisions
+
+- **`node:sqlite` instead of a native driver.** It ships with Node, so there is nothing to compile. I chose it after finding that a popular native driver needed a specific version to work with Node 26.
+- **Transactions with `BEGIN IMMEDIATE`.** The capacity check and the insert cannot interleave, even with two connections to the same database file. A test with two connections proves it.
+- **Idempotency keys.** If the same key arrives again with the same data, the API returns the original booking (`200`) instead of creating another one. The same key with different data is rejected (`422`).
+- **Migrations.** The schema version is stored in the database (`PRAGMA user_version`) and each change runs once, inside a transaction.
+- **Validation on the server with Zod,** whatever the browser does. Unknown fields, impossible dates, past dates and out-of-range values are rejected with a `400`.
+- **Prices are integers in ISK** (the króna has no decimals), and dates are plain `YYYY-MM-DD` values computed in UTC on both sides, so a booking cannot shift day because of time zones.
+- **Privacy on the lookup page.** Code and email travel in the request body, never in the URL. They are not stored in the browser, and the query cache does not keep them.
+- **Network failures.** Requests are always attempted, even if the browser believes it is offline, because otherwise TanStack Query pauses them silently and the user waits forever.
+- **Hostile input.** SQL is parametrised, React escapes the output, and there are tests for SQL injection and for names that contain HTML.
+
+## Tests and CI
+
+Both packages have unit, API and component tests. GitHub Actions runs the format check, lint, tests and build for the API and the web app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
+
+## Known limitations and next steps
+
+- No login, payments or confirmation emails.
+- The app is not deployed yet: it runs locally.
+- No rate limiting or extra security headers yet. They should come before exposing the API to the internet.
+- The booking total is calculated from the current activity price instead of being stored when the booking is made.
+- Activity photos are placeholders (emoji) for now.
+- No end-to-end tests with a real browser yet.
+- Cancelling a booking is not implemented.
+- The date helpers are duplicated between `api` and `web`.
+
+## Project structure
+
+```
+api/                 Express API
+  src/db/            schema, migrations, transactions, seed
+  src/repositories/  database queries
+  src/validation/    Zod schemas
+  src/http/          error responses
+web/                 React app
+  src/api/           API client and TanStack Query hooks
+  src/components/    UI components
+  src/pages/         routes
+  src/lib/           pure helpers, validation and their tests
+.github/workflows/   CI
+```
+
+## AI-assisted development
+
+I built this project with the help of an AI assistant (Claude): it proposed code and I reviewed it, ran it and kept the parts that passed the tests, linting and CI. Several design choices came from problems found while testing, for example the offline behaviour of TanStack Query and the Node 26 compatibility issues.
