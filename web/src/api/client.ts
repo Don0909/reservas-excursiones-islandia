@@ -1,3 +1,4 @@
+import { transport } from "./transport";
 export interface ApiErrorDetail {
   field: string;
   message: string;
@@ -64,7 +65,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let response: Response;
   try {
-    response = await fetch(path, init);
+    response = await transport(path, init);
   } catch (error) {
     if (isAbortError(error)) throw error;
     throw new ApiError(

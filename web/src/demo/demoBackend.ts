@@ -1,0 +1,389 @@
+import { addDays, isRealDate, toIsoDate } from "../lib/dates";
+import { EMAIL_PATTERN } from "../lib/validateBooking";
+import type { Activity, ActivityCategory } from "../types/activity";
+import { demoActivities } from "./demoData";
+
+const CATEGORIES: ActivityCategory[] = ["aurora", "nature", "whales", "adventure"];
+const KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+interface FieldIssue {
+  field: string;
+  message: string;
+}
+
+interface BookingInput {
+  activitySlug: string;
+  date: string;
+  guests: number;
+  customerName: string;
+  customerEmail: string;
+}
+
+interface StoredBooking extends BookingInput {
+  referenceCode: string;
+  activity: Activity;
+  status: "confirmed" | "cancelled";
+  createdAt: string;
+  idempotencyKey?: string;
+}
+
+export interface DemoBackendOptions {
+  now?: () => Date;
+  latencyMs?: number;
+  activities?: Activity[];
+}
+
+function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+function apiError(status: number, code: string, message: string, details?: FieldIssue[]): Response {
+  return json(status, { error: { code, message, ...(details ? { details } : {}) } });
+}
+
+function validationError(code: string, issues: FieldIssue[]): Response {
+  return apiError(400, code, "Some fields are not valid.", issues);
+}
+
+function normalize(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function unknownKeyIssues(record: Record<string, unknown>, allowed: string[]): FieldIssue[] {
+  return Object.keys(record)
+    .filter((key) => !allowed.includes(key))
+    .map((key) => ({ field: key, message: "Unrecognized key" }));
+}
+
+function textField(
+  record: Record<string, unknown>,
+  name: string,
+  min: number,
+  max: number,
+  issues: FieldIssue[],
+): string {
+  const value = record[name];
+  if (typeof value !== "string") {
+    issues.push({ field: name, message: "Expected a string" });
+    return "";
+  }
+  const trimmed = value.trim();
+  if (trimmed.length < min) issues.push({ field: name, message: "Too short" });
+  if (trimmed.length > max) issues.push({ field: name, message: "Too long" });
+  return trimmed;
+}
+
+function waitFor(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function newReferenceCode(): string {
+  let code = "";
+  while (code.length < 10) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    for (const byte of bytes) {
+      // 248 = 31 * 8, so every letter is equally likely
+      if (byte < 248 && code.length < 10) code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
+    }
+  }
+  return `RI-${code}`;
+}
+
+function readJsonBody(
+  init: RequestInit,
+): { ok: true; value: unknown } | { ok: false; response: Response } {
+  if (init.body === undefined || init.body === null) return { ok: true, value: undefined };
+  try {
+    return { ok: true, value: JSON.parse(String(init.body)) };
+  } catch {
+    return {
+      ok: false,
+      response: apiError(400, "invalid_json", "The request body could not be read as valid JSON."),
+    };
+  }
+}
+
+export function createDemoBackend(options: DemoBackendOptions = {}) {
+  const now = options.now ?? (() => new Date());
+  const latencyMs = options.latencyMs ?? 0;
+  const activities = options.activities ?? demoActivities;
+  const bookings: StoredBooking[] = [];
+
+  function bookedGuests(activityId: number, date: string): number {
+    return bookings
+      .filter((b) => b.activity.id === activityId && b.date === date && b.status === "confirmed")
+      .reduce((sum, b) => sum + b.guests, 0);
+  }
+
+  function toPublic(b: StoredBooking) {
+    return {
+      referenceCode: b.referenceCode,
+      activitySlug: b.activity.slug,
+      activityTitle: b.activity.title,
+      date: b.date,
+      guests: b.guests,
+      customerName: b.customerName,
+      status: b.status,
+      totalPriceIsk: b.activity.priceIsk * b.guests,
+      createdAt: b.createdAt,
+    };
+  }
+
+  function listActivities(params: URLSearchParams): Response {
+    const issues: FieldIssue[] = [];
+    for (const key of ["category", "maxPrice", "search"]) {
+      if (params.getAll(key).length > 1)
+        issues.push({ field: key, message: "Provide it only once" });
+    }
+    const category = params.get("category");
+    const maxPrice = params.get("maxPrice");
+    const search = params.get("search");
+
+    if (category !== null && !CATEGORIES.includes(category as ActivityCategory)) {
+      issues.push({ field: "category", message: "Invalid option" });
+    }
+    let maxPriceValue: number | undefined;
+    if (maxPrice !== null) {
+      maxPriceValue = /^\d+$/.test(maxPrice) ? Number(maxPrice) : NaN;
+      if (!(maxPriceValue > 0 && maxPriceValue <= 1_000_000)) {
+        issues.push({ field: "maxPrice", message: "Must be a whole number between 1 and 1000000" });
+      }
+    }
+    if (search !== null && search.trim().length > 100) {
+      issues.push({ field: "search", message: "Too long" });
+    }
+    if (issues.length > 0) return validationError("invalid_query", issues);
+
+    const term = normalize(search ?? "");
+    const result = activities.filter((a) => {
+      if (category !== null && a.category !== category) return false;
+      if (maxPriceValue !== undefined && a.priceIsk > maxPriceValue) return false;
+      if (term !== "" && !normalize(`${a.title} ${a.description}`).includes(term)) return false;
+      return true;
+    });
+    return json(200, result);
+  }
+
+  function availability(slug: string, params: URLSearchParams): Response {
+    const date = params.get("date");
+    if (date === null || !isRealDate(date)) {
+      return validationError("invalid_query", [
+        { field: "date", message: "must be a real date in YYYY-MM-DD format" },
+      ]);
+    }
+    const activity = activities.find((a) => a.slug === slug);
+    if (activity === undefined) return apiError(404, "activity_not_found", "Activity not found.");
+    const booked = bookedGuests(activity.id, date);
+    return json(200, {
+      date,
+      maxGuests: activity.maxGuestsPerDay,
+      booked,
+      available: Math.max(0, activity.maxGuestsPerDay - booked),
+    });
+  }
+
+  function parseBooking(raw: unknown): { issues: FieldIssue[]; value?: BookingInput } {
+    const record = asRecord(raw);
+    if (record === undefined) return { issues: [{ field: "", message: "Expected an object" }] };
+
+    const issues: FieldIssue[] = [];
+    issues.push(
+      ...unknownKeyIssues(record, [
+        "activitySlug",
+        "date",
+        "guests",
+        "customerName",
+        "customerEmail",
+      ]),
+    );
+    const activitySlug = textField(record, "activitySlug", 1, 100, issues);
+    const customerName = textField(record, "customerName", 1, 100, issues);
+    const customerEmail = textField(record, "customerEmail", 1, 254, issues).toLowerCase();
+    if (!EMAIL_PATTERN.test(customerEmail)) {
+      issues.push({ field: "customerEmail", message: "Invalid email address" });
+    }
+
+    const today = toIsoDate(now());
+    const lastDay = toIsoDate(addDays(now(), 365));
+    const date = record.date;
+    if (typeof date !== "string" || !isRealDate(date)) {
+      issues.push({ field: "date", message: "must be a real date in YYYY-MM-DD format" });
+    } else {
+      if (date < today) issues.push({ field: "date", message: "must not be in the past" });
+      if (date > lastDay)
+        issues.push({ field: "date", message: "must be within the next 365 days" });
+    }
+
+    const guests = record.guests;
+    if (typeof guests !== "number" || !Number.isInteger(guests) || guests < 1 || guests > 10) {
+      issues.push({ field: "guests", message: "Expected a whole number between 1 and 10" });
+    }
+
+    if (issues.length > 0) return { issues };
+    return {
+      issues,
+      value: {
+        activitySlug,
+        date: date as string,
+        guests: guests as number,
+        customerName,
+        customerEmail,
+      },
+    };
+  }
+
+  function createBooking(init: RequestInit): Response {
+    const key = new Headers(init.headers).get("Idempotency-Key") ?? undefined;
+    if (key !== undefined && !KEY_PATTERN.test(key)) {
+      return apiError(400, "invalid_idempotency_key", "The Idempotency-Key header is not valid.", [
+        {
+          field: "Idempotency-Key",
+          message: "must be 16 to 64 characters: letters, digits, hyphens or underscores",
+        },
+      ]);
+    }
+
+    const body = readJsonBody(init);
+    if (!body.ok) return body.response;
+    const parsed = parseBooking(body.value);
+    if (parsed.value === undefined) return validationError("invalid_body", parsed.issues);
+    const input = parsed.value;
+
+    if (key !== undefined) {
+      const previous = bookings.find((b) => b.idempotencyKey === key);
+      if (previous !== undefined) {
+        const sameRequest =
+          previous.activity.slug === input.activitySlug &&
+          previous.date === input.date &&
+          previous.guests === input.guests &&
+          previous.customerName === input.customerName &&
+          previous.customerEmail === input.customerEmail;
+        if (!sameRequest) {
+          return apiError(
+            422,
+            "idempotency_key_reused",
+            "This Idempotency-Key was already used with different booking data.",
+          );
+        }
+        return json(200, toPublic(previous), { "Idempotent-Replayed": "true" });
+      }
+    }
+
+    const activity = activities.find((a) => a.slug === input.activitySlug);
+    if (activity === undefined) return apiError(404, "activity_not_found", "Activity not found.");
+
+    const available = Math.max(0, activity.maxGuestsPerDay - bookedGuests(activity.id, input.date));
+    if (input.guests > available) {
+      return apiError(
+        409,
+        "not_enough_capacity",
+        available === 0
+          ? "This activity is sold out on the selected date."
+          : `Only ${available} spots are left on the selected date.`,
+      );
+    }
+
+    let referenceCode = newReferenceCode();
+    while (bookings.some((b) => b.referenceCode === referenceCode))
+      referenceCode = newReferenceCode();
+
+    const stored: StoredBooking = {
+      ...input,
+      referenceCode,
+      activity,
+      status: "confirmed",
+      createdAt: now().toISOString(),
+      idempotencyKey: key,
+    };
+    bookings.push(stored);
+    return json(201, toPublic(stored));
+  }
+
+  function lookupBooking(init: RequestInit): Response {
+    const body = readJsonBody(init);
+    if (!body.ok) return body.response;
+    const record = asRecord(body.value);
+    if (record === undefined)
+      return validationError("invalid_body", [{ field: "", message: "Expected an object" }]);
+
+    const issues = unknownKeyIssues(record, ["referenceCode", "customerEmail"]);
+    const code = textField(record, "referenceCode", 1, 30, issues).toUpperCase();
+    const email = textField(record, "customerEmail", 1, 254, issues).toLowerCase();
+    if (!EMAIL_PATTERN.test(email))
+      issues.push({ field: "customerEmail", message: "Invalid email address" });
+    if (issues.length > 0) return validationError("invalid_body", issues);
+
+    const found = bookings.find((b) => b.referenceCode === code && b.customerEmail === email);
+    if (found === undefined) {
+      return apiError(404, "booking_not_found", "No booking matches those details.");
+    }
+    return json(200, toPublic(found));
+  }
+
+  function handle(method: string, url: URL, init: RequestInit): Response {
+    const path = url.pathname;
+
+    if (method === "GET" && path === "/api/health") return json(200, { status: "ok" });
+    if (method === "GET" && path === "/api/activities") return listActivities(url.searchParams);
+
+    const withSlug = /^\/api\/activities\/([^/]+)(\/availability)?$/.exec(path);
+    if (method === "GET" && withSlug !== null) {
+      let slug: string;
+      try {
+        slug = decodeURIComponent(withSlug[1] ?? "");
+      } catch {
+        return apiError(404, "activity_not_found", "Activity not found.");
+      }
+      if (withSlug[2] !== undefined) return availability(slug, url.searchParams);
+      const activity = activities.find((a) => a.slug === slug);
+      return activity === undefined
+        ? apiError(404, "activity_not_found", "Activity not found.")
+        : json(200, activity);
+    }
+
+    if (method === "POST" && path === "/api/bookings") return createBooking(init);
+    if (method === "POST" && path === "/api/bookings/lookup") return lookupBooking(init);
+
+    return apiError(404, "route_not_found", "Route not found.");
+  }
+
+  async function demoFetch(path: string, init: RequestInit = {}): Promise<Response> {
+    await waitFor(latencyMs, init.signal);
+    return handle(init.method ?? "GET", new URL(path, "http://demo.local"), init);
+  }
+
+  return {
+    fetch: demoFetch,
+    reset() {
+      bookings.length = 0;
+    },
+  };
+}
