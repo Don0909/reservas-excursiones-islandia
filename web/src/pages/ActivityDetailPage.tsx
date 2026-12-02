@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useActivity } from "../api/queries";
+import { BookingForm } from "../components/BookingForm";
 import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBackSearch } from "../lib/backSearch";
@@ -76,4 +77,3 @@ export function ActivityDetailPage() {
     </article>
   );
 }
-import { BookingForm } from "../components/BookingForm";
