@@ -32,8 +32,8 @@ const emptyValues: BookingFormValues = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 aria-[invalid=true]:border-red-500 disabled:cursor-not-allowed disabled:opacity-60";
-const labelClass = "mb-1 block text-xs text-slate-400";
+  "w-full rounded-lg border border-field-line bg-canvas px-3 py-2 text-sm text-ink aria-[invalid=true]:border-danger-fg disabled:cursor-not-allowed disabled:opacity-60";
+const labelClass = "mb-1 block text-xs text-muted";
 
 function fieldErrorsFromApi(error: unknown): BookingFormErrors {
   const result: BookingFormErrors = {};
@@ -138,28 +138,28 @@ export function BookingForm({ activity }: BookingFormProps) {
 
   const errorText = (name: keyof BookingFormValues) =>
     errors[name] !== undefined ? (
-      <p id={`${idPrefix}-${name}-error`} role="alert" className="mt-1 text-xs text-red-300">
+      <p id={`${idPrefix}-${name}-error`} role="alert" className="mt-1 text-xs text-danger-fg">
         {errors[name]}
       </p>
     ) : null;
 
   if (booking !== null) {
     return (
-      <section role="status" className="rounded-xl border border-emerald-800 bg-emerald-950/40 p-6">
+      <section role="status" className="rounded-2xl border border-ok-line bg-ok-bg text-ok-fg p-6">
         <h3 className="text-lg font-semibold">Booking confirmed</h3>
-        <p className="mt-2 text-sm text-slate-300">Your reference code is</p>
+        <p className="mt-2 text-sm text-fg">Your reference code is</p>
         <p className="mt-1 font-mono text-2xl tracking-wider">{booking.referenceCode}</p>
-        <p className="mt-3 text-sm text-slate-300">
+        <p className="mt-3 text-sm text-fg">
           {booking.guests} × {booking.activityTitle} on {booking.date} ·{" "}
           {formatPrice(booking.totalPriceIsk)}
         </p>
-        <p className="mt-3 text-sm text-slate-400">
+        <p className="mt-3 text-sm text-muted">
           Save this code: together with your email, it is the only way to look up your booking. This
           is a demo project, so no confirmation email is sent.
         </p>
         <button
           type="button"
-          className="mt-4 rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+          className="mt-4 rounded-lg border border-field-line px-4 py-2 text-sm hover:bg-surface-2"
           onClick={() => {
             setBooking(null);
             setValues(emptyValues);
@@ -179,9 +179,9 @@ export function BookingForm({ activity }: BookingFormProps) {
       ref={formRef}
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900 p-6"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6"
     >
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted">
         Demo project: please do not enter real personal data. No email will be sent.
       </p>
 
@@ -198,7 +198,7 @@ export function BookingForm({ activity }: BookingFormProps) {
           {...fieldProps("date")}
         />
         {errorText("date")}
-        <div aria-live="polite" className="mt-1 text-xs text-slate-400">
+        <div aria-live="polite" className="mt-1 text-xs text-muted">
           {availability.data !== undefined &&
             (availability.data.available === 0
               ? "Sold out on this date."
@@ -259,23 +259,23 @@ export function BookingForm({ activity }: BookingFormProps) {
       {mutation.isError && (
         <div
           role="alert"
-          className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-200"
+          className="rounded-lg border border-danger-line bg-danger-bg p-3 text-sm text-danger-fg"
         >
           <p>{describeError(mutation.error)}</p>
           {unknownOutcome && (
             <>
-              <p className="mt-2 text-xs text-red-300/80">
+              <p className="mt-2 text-xs text-danger-fg">
                 It is safe to try again: the same booking is never created twice. Your details are
                 locked so the retry stays identical.
               </p>
               <button
                 type="button"
                 onClick={startOver}
-                className="mt-3 rounded-lg border border-red-800 px-3 py-1.5 text-xs hover:bg-red-950"
+                className="mt-3 rounded-lg border border-danger-line px-3 py-1.5 text-xs hover:bg-canvas/40"
               >
                 Edit details and start over
               </button>
-              <p className="mt-1 text-xs text-red-300/80">
+              <p className="mt-1 text-xs text-danger-fg">
                 If your earlier attempt did go through, starting over may create a second booking.
               </p>
             </>
@@ -286,7 +286,7 @@ export function BookingForm({ activity }: BookingFormProps) {
       <button
         type="submit"
         disabled={mutation.isPending}
-        className="rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+        className="rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted"
       >
         {mutation.isPending ? "Booking…" : `Book now · ${formatPrice(total)}`}
       </button>

@@ -13,8 +13,8 @@ import {
 const emptyValues: LookupFormValues = { referenceCode: "", customerEmail: "" };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 aria-[invalid=true]:border-red-500";
-const labelClass = "mb-1 block text-xs text-slate-400";
+  "w-full rounded-lg border border-field-line bg-canvas px-3 py-2 text-sm text-ink aria-[invalid=true]:border-danger-fg";
+const labelClass = "mb-1 block text-xs text-muted";
 
 export function BookingsPage() {
   useDocumentTitle("My bookings | Reservas Excursiones Islandia");
@@ -65,53 +65,53 @@ export function BookingsPage() {
   return (
     <section className="max-w-xl">
       <h2 className="mb-2 text-2xl font-bold">My bookings</h2>
-      <p className="mb-6 text-sm text-slate-400">
+      <p className="mb-6 text-sm text-muted">
         Enter the reference code you received when you booked, together with the email you used.
       </p>
 
       {booking !== undefined ? (
-        <div role="status" className="rounded-xl border border-emerald-800 bg-emerald-950/40 p-6">
+        <div role="status" className="rounded-2xl border border-ok-line bg-ok-bg text-ok-fg p-6">
           <h3 className="text-lg font-semibold">Booking found</h3>
           <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-slate-400">Reference code</dt>
+              <dt className="text-muted">Reference code</dt>
               <dd className="font-mono">{booking.referenceCode}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Activity</dt>
+              <dt className="text-muted">Activity</dt>
               <dd>
                 <Link
                   to={`/activities/${booking.activitySlug}`}
-                  className="text-emerald-400 hover:underline"
+                  className="text-link hover:underline"
                 >
                   {booking.activityTitle}
                 </Link>
               </dd>
             </div>
             <div>
-              <dt className="text-slate-400">Date</dt>
+              <dt className="text-muted">Date</dt>
               <dd>{booking.date}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Guests</dt>
+              <dt className="text-muted">Guests</dt>
               <dd>{booking.guests}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Name</dt>
+              <dt className="text-muted">Name</dt>
               <dd>{booking.customerName}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Status</dt>
+              <dt className="text-muted">Status</dt>
               <dd>{booking.status === "confirmed" ? "Confirmed" : "Cancelled"}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Total</dt>
+              <dt className="text-muted">Total</dt>
               <dd>{formatPrice(booking.totalPriceIsk)}</dd>
             </div>
           </dl>
           <button
             type="button"
-            className="mt-6 rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+            className="mt-6 rounded-lg border border-field-line px-4 py-2 text-sm hover:bg-surface-2"
             onClick={() => {
               lookup.reset();
               setValues(emptyValues);
@@ -125,9 +125,9 @@ export function BookingsPage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900 p-6"
+          className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6"
         >
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted">
             Demo project: please do not enter real personal data.
           </p>
 
@@ -150,7 +150,7 @@ export function BookingsPage() {
               aria-describedby={errors.referenceCode ? `${idPrefix}-code-error` : undefined}
             />
             {errors.referenceCode && (
-              <p id={`${idPrefix}-code-error`} role="alert" className="mt-1 text-xs text-red-300">
+              <p id={`${idPrefix}-code-error`} role="alert" className="mt-1 text-xs text-danger-fg">
                 {errors.referenceCode}
               </p>
             )}
@@ -173,7 +173,11 @@ export function BookingsPage() {
               aria-describedby={errors.customerEmail ? `${idPrefix}-email-error` : undefined}
             />
             {errors.customerEmail && (
-              <p id={`${idPrefix}-email-error`} role="alert" className="mt-1 text-xs text-red-300">
+              <p
+                id={`${idPrefix}-email-error`}
+                role="alert"
+                className="mt-1 text-xs text-danger-fg"
+              >
                 {errors.customerEmail}
               </p>
             )}
@@ -182,7 +186,7 @@ export function BookingsPage() {
           {lookup.isError && (
             <p
               role="alert"
-              className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-200"
+              className="rounded-lg border border-danger-line bg-danger-bg p-3 text-sm text-danger-fg"
             >
               {describeError(lookup.error)}
             </p>
@@ -191,7 +195,7 @@ export function BookingsPage() {
           <button
             type="submit"
             disabled={lookup.isPending}
-            className="rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+            className="rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted"
           >
             {lookup.isPending ? "Looking up…" : "Look up booking"}
           </button>

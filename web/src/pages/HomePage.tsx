@@ -35,7 +35,7 @@ export function HomePage() {
         )
       ) : (
         <>
-          <p className="mb-4 text-sm text-slate-400" aria-live="polite">
+          <p className="mb-4 text-sm text-muted" aria-live="polite">
             Showing {data.length} {data.length === 1 ? "activity" : "activities"}
             {isFetching ? " · updating…" : ""}
           </p>

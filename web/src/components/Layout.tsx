@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { isDemoMode } from "../api/transport";
+import { ThemeToggle } from "./ThemeToggle";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -12,12 +13,12 @@ function ScrollToTop() {
 
 export function Layout() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-fg">
       <ScrollToTop />
       {isDemoMode() && (
         <div
           role="note"
-          className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-200"
+          className="border-b border-warn-line bg-warn-bg px-4 py-2 text-center text-xs text-warn-fg"
         >
           Demo mode: the data is simulated in your browser and resets when you reload.{" "}
           <a
@@ -31,19 +32,20 @@ export function Layout() {
           .
         </div>
       )}
-      <header className="border-b border-slate-800">
-        <div className="mx-auto max-w-6xl px-4 py-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <Link to="/" className="text-2xl font-bold hover:text-emerald-400">
-              Reservas Excursiones Islandia
-            </Link>
-            <nav aria-label="Main">
-              <Link to="/bookings" className="text-sm text-slate-300 hover:text-emerald-400">
+      <header className="border-b border-line bg-canvas">
+        <div className="mx-auto max-w-6xl px-4 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">
+              <Link to="/">Reservas Excursiones Islandia</Link>
+            </h1>
+            <nav aria-label="Main" className="flex items-center gap-4">
+              <Link to="/bookings" className="text-sm font-medium text-link hover:underline">
                 My bookings
               </Link>
+              <ThemeToggle />
             </nav>
           </div>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-muted">
             Portfolio project with demo data only. Please do not enter real personal data.
           </p>
         </div>

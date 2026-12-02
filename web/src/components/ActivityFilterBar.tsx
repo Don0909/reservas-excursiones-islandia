@@ -12,7 +12,7 @@ interface ActivityFilterBarProps {
 }
 
 const fieldClass =
-  "w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100";
+  "w-full rounded-lg border border-field-line bg-surface px-3 py-2 text-sm text-ink";
 
 export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilterBarProps) {
   const priceOptions =
@@ -23,7 +23,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
   return (
     <div role="search" className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div>
-        <label htmlFor="search" className="mb-1 block text-xs text-slate-400">
+        <label htmlFor="search" className="mb-1 block text-xs text-muted">
           Search
         </label>
         <input
@@ -36,7 +36,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         />
       </div>
       <div>
-        <label htmlFor="category" className="mb-1 block text-xs text-slate-400">
+        <label htmlFor="category" className="mb-1 block text-xs text-muted">
           Category
         </label>
         <select
@@ -58,7 +58,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         </select>
       </div>
       <div>
-        <label htmlFor="maxPrice" className="mb-1 block text-xs text-slate-400">
+        <label htmlFor="maxPrice" className="mb-1 block text-xs text-muted">
           Maximum price
         </label>
         <select
@@ -81,7 +81,7 @@ export function ActivityFilterBar({ filters, onChange, onClear }: ActivityFilter
         <button
           type="button"
           onClick={onClear}
-          className="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+          className="w-full rounded-lg border border-field-line px-3 py-2 text-sm text-ink hover:bg-surface-2"
         >
           Clear filters
         </button>

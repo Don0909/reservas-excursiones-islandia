@@ -2,6 +2,7 @@ import { Link, useLocation, useParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useActivity } from "../api/queries";
 import { BookingForm } from "../components/BookingForm";
+import { CategoryBadge } from "../components/CategoryBadge";
 import { ErrorMessage, LoadingMessage } from "../components/StatusMessage";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { getBackSearch } from "../lib/backSearch";
@@ -36,34 +37,34 @@ export function ActivityDetailPage() {
 
   return (
     <article>
-      <Link to={backTo} className="text-sm text-emerald-400 hover:underline">
+      <Link to={backTo} className="text-sm text-link hover:underline">
         ← Back to all activities
       </Link>
       <div className="mt-4 grid gap-8 md:grid-cols-2">
         <div
-          className="flex h-64 items-center justify-center rounded-xl bg-slate-800 text-8xl"
+          className="flex h-64 items-center justify-center rounded-2xl bg-surface-2 text-8xl"
           aria-hidden="true"
         >
           {category.emoji}
         </div>
         <div className="flex flex-col gap-3">
-          <p className="text-xs font-semibold tracking-wide text-emerald-400 uppercase">
-            {category.label}
-          </p>
+          <CategoryBadge category={activity.category} />
           <h2 className="text-3xl font-bold">{activity.title}</h2>
-          <p className="text-slate-300">{activity.description}</p>
+          <p className="text-fg">{activity.description}</p>
           <dl className="mt-2 grid grid-cols-3 gap-4 text-sm">
             <div>
-              <dt className="text-slate-400">Duration</dt>
-              <dd className="font-semibold">{formatDuration(activity.durationMinutes)}</dd>
+              <dt className="text-muted">Duration</dt>
+              <dd className="font-mono font-semibold text-ink">
+                {formatDuration(activity.durationMinutes)}
+              </dd>
             </div>
             <div>
-              <dt className="text-slate-400">Price per person</dt>
-              <dd className="font-semibold">{formatPrice(activity.priceIsk)}</dd>
+              <dt className="text-muted">Price per person</dt>
+              <dd className="font-mono font-semibold text-ink">{formatPrice(activity.priceIsk)}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Max guests per day</dt>
-              <dd className="font-semibold">{activity.maxGuestsPerDay}</dd>
+              <dt className="text-muted">Max guests per day</dt>
+              <dd className="font-mono font-semibold text-ink">{activity.maxGuestsPerDay}</dd>
             </div>
           </dl>
         </div>

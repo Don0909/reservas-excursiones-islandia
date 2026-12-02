@@ -13,10 +13,10 @@ export function NotFoundPage({
   return (
     <section className="py-16 text-center">
       <h2 className="text-3xl font-bold">404</h2>
-      <p className="mt-2 text-slate-300">{message}</p>
+      <p className="mt-2 text-fg">{message}</p>
       <Link
         to="/"
-        className="mt-6 inline-block rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+        className="mt-6 inline-block rounded-lg border border-field-line px-4 py-2 text-sm hover:bg-surface-2"
       >
         Back to all activities
       </Link>

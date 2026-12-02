@@ -8,7 +8,7 @@ interface ActivityListProps {
 export function ActivityList({ activities }: ActivityListProps) {
   if (activities.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">
+      <p className="rounded-2xl border border-dashed border-field-line p-8 text-center text-muted">
         No activities match your search.
       </p>
     );
