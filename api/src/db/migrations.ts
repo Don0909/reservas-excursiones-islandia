@@ -16,6 +16,15 @@ export const migrations: Migration[] = [
         ON bookings (idempotency_key) WHERE idempotency_key IS NOT NULL;
     `,
   },
+  {
+    version: 3,
+    sql: `
+      ALTER TABLE bookings ADD COLUMN unit_price_isk INTEGER;
+      UPDATE bookings
+        SET unit_price_isk = (SELECT price_isk FROM activities WHERE activities.id = bookings.activity_id)
+        WHERE unit_price_isk IS NULL;
+    `,
+  },
 ];
 
 export const latestVersion = migrations.at(-1)?.version ?? 1;

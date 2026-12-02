@@ -103,7 +103,6 @@ Both packages have unit, API and component tests. GitHub Actions runs the format
 - No login, payments or confirmation emails.
 - The app is not deployed yet: it runs locally.
 - No rate limiting or extra security headers yet. They should come before exposing the API to the internet.
-- The booking total is calculated from the current activity price instead of being stored when the booking is made.
 - Activity photos are placeholders (emoji) for now.
 - No end-to-end tests with a real browser yet.
 - Cancelling a booking is not implemented.

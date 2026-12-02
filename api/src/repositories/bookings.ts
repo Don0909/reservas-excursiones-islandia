@@ -61,7 +61,8 @@ interface PreviousBookingRow {
 const bookingSelect = `
   SELECT b.reference_code, a.slug AS activity_slug, a.title AS activity_title,
          b.date, b.guests, b.customer_name, b.status,
-         a.price_isk * b.guests AS total_price_isk, b.created_at
+         COALESCE(b.unit_price_isk, a.price_isk) * b.guests AS total_price_isk,
+         b.created_at
   FROM bookings b
   JOIN activities a ON a.id = b.activity_id`;
 
@@ -164,8 +165,9 @@ export function createBooking(db: DatabaseSync, input: NewBooking): CreateBookin
     }
 
     const activity = db
-      .prepare("SELECT id, max_guests_per_day FROM activities WHERE slug = ?")
-      .get(input.activitySlug) as unknown as { id: number; max_guests_per_day: number } | undefined;
+      .prepare("SELECT id, max_guests_per_day, price_isk FROM activities WHERE slug = ?")
+      .get(input.activitySlug) as unknown as
+      { id: number; max_guests_per_day: number; price_isk: number } | undefined;
     if (activity === undefined) return { status: "activity_not_found" };
 
     const booked = countBooked(db, activity.id, input.date);
@@ -175,8 +177,9 @@ export function createBooking(db: DatabaseSync, input: NewBooking): CreateBookin
     const code = newUniqueCode(db);
     db.prepare(
       `INSERT INTO bookings
-        (reference_code, activity_id, date, guests, customer_name, customer_email, idempotency_key)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        (reference_code, activity_id, date, guests, customer_name, customer_email,
+         idempotency_key, unit_price_isk)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       code,
       activity.id,
@@ -185,6 +188,7 @@ export function createBooking(db: DatabaseSync, input: NewBooking): CreateBookin
       input.customerName,
       input.customerEmail,
       input.idempotencyKey ?? null,
+      activity.price_isk,
     );
 
     return { status: "created", booking: findByReferenceCode(db, code) };

@@ -32,7 +32,7 @@ const emptyValues: BookingFormValues = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 aria-[invalid=true]:border-red-500";
+  "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 aria-[invalid=true]:border-red-500 disabled:cursor-not-allowed disabled:opacity-60";
 const labelClass = "mb-1 block text-xs text-slate-400";
 
 function fieldErrorsFromApi(error: unknown): BookingFormErrors {
@@ -63,10 +63,15 @@ export function BookingForm({ activity }: BookingFormProps) {
   const dateIsUsable = isRealDate(values.date) && values.date >= today && values.date <= lastDay;
   const availability = useAvailability(activity.slug, dateIsUsable ? values.date : undefined);
   const total = activity.priceIsk * (Number(values.guests) || 1);
-  const networkFailed =
-    mutation.error instanceof ApiError && mutation.error.code === "network_error";
+
+  // After a network failure or a timeout we do not know whether the server saved the booking.
+  const unknownOutcome =
+    mutation.error instanceof ApiError &&
+    (mutation.error.code === "network_error" || mutation.error.code === "timeout");
+  const locked = unknownOutcome || mutation.isPending;
 
   function updateField(name: keyof BookingFormValues, value: string) {
+    if (locked) return;
     setValues((current) => ({ ...current, [name]: value }));
     setIdempotencyKey(newIdempotencyKey());
     setErrors((current) => {
@@ -75,6 +80,11 @@ export function BookingForm({ activity }: BookingFormProps) {
       delete next[name];
       return next;
     });
+  }
+
+  function startOver() {
+    mutation.reset();
+    setIdempotencyKey(newIdempotencyKey());
   }
 
   function focusFirstError(found: BookingFormErrors) {
@@ -89,7 +99,7 @@ export function BookingForm({ activity }: BookingFormProps) {
     if (mutation.isPending) return;
     mutation.reset();
 
-    const found = validateBooking(values, today, maxGuests);
+    const found = validateBooking(values, toIsoDate(new Date()), maxGuests);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       focusFirstError(found);
@@ -121,6 +131,7 @@ export function BookingForm({ activity }: BookingFormProps) {
     id: `${idPrefix}-${name}`,
     name,
     className: inputClass,
+    disabled: locked,
     "aria-invalid": errors[name] !== undefined,
     "aria-describedby": errors[name] !== undefined ? `${idPrefix}-${name}-error` : undefined,
   });
@@ -251,10 +262,23 @@ export function BookingForm({ activity }: BookingFormProps) {
           className="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm text-red-200"
         >
           <p>{describeError(mutation.error)}</p>
-          {networkFailed && (
-            <p className="mt-1 text-xs text-red-300/80">
-              It is safe to try again: the same booking is never created twice.
-            </p>
+          {unknownOutcome && (
+            <>
+              <p className="mt-2 text-xs text-red-300/80">
+                It is safe to try again: the same booking is never created twice. Your details are
+                locked so the retry stays identical.
+              </p>
+              <button
+                type="button"
+                onClick={startOver}
+                className="mt-3 rounded-lg border border-red-800 px-3 py-1.5 text-xs hover:bg-red-950"
+              >
+                Edit details and start over
+              </button>
+              <p className="mt-1 text-xs text-red-300/80">
+                If your earlier attempt did go through, starting over may create a second booking.
+              </p>
+            </>
           )}
         </div>
       )}
