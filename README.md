@@ -4,6 +4,8 @@
 
 A small full-stack booking app for day tours in Iceland: browse activities, check live availability and book a spot. It is a portfolio project, built to practise a modern TypeScript stack and to handle the failure cases that real booking systems have to deal with.
 
+**Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server).
+
 > **Demo project.** All activities and data are fictional and not affiliated with any real company. Please do not enter real personal data: names and emails are stored in a local SQLite file.
 
 ## Features
@@ -101,7 +103,7 @@ Both packages have unit, API and component tests. GitHub Actions runs the format
 ## Known limitations and next steps
 
 - No login, payments or confirmation emails.
-- The app is not deployed yet: it runs locally.
+- The public demo uses a simulated API in the browser; the real Express API is not deployed yet.
 - No rate limiting or extra security headers yet. They should come before exposing the API to the internet.
 - Activity photos are placeholders (emoji) for now.
 - No end-to-end tests with a real browser yet.
