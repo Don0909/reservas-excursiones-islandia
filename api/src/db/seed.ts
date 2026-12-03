@@ -6,8 +6,8 @@ export function seedActivities(db: DatabaseSync): number {
   const insert = db.prepare(
     `INSERT OR IGNORE INTO activities
       (id, slug, title, description, category, price_isk, duration_minutes,
-       max_guests_per_day, image_url, image_credit)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       max_guests_per_day, image_url, image_credit, max_wave_height_m)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
 
   return withTransaction(db, () => {
@@ -24,6 +24,7 @@ export function seedActivities(db: DatabaseSync): number {
         a.maxGuestsPerDay,
         a.imageUrl,
         a.imageCredit,
+        a.maxWaveHeightM,
       );
       inserted += Number(result.changes);
     }
