@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { addDays, toIsoDate } from "../lib/dates.js";
+import { hash, seededRandom } from "../lib/random.js";
 import { withTransaction } from "./transaction.js";
 
 // Reservas ficticias para que el panel del operador tenga datos. Son deterministas:
@@ -24,28 +25,6 @@ export interface DemoBooking {
 
 const MAX_GROUP = 6;
 
-// FNV-1a: convierte un texto en una semilla de 32 bits.
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
-// mulberry32: generador pseudoaleatorio pequeño y repetible.
-function random(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
 function isWeekend(date: string): boolean {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay();
   return day === 5 || day === 6;
@@ -60,7 +39,7 @@ export function buildDemoBookings(
   for (let offset = 0; offset < days; offset++) {
     const date = toIsoDate(addDays(from, offset));
     for (const activity of activities) {
-      const next = random(hash(`${activity.slug}|${date}`));
+      const next = seededRandom(hash(`${activity.slug}|${date}`));
       const share = Math.min(1, 0.3 + next() * 0.55 + (isWeekend(date) ? 0.15 : 0));
       let remaining = Math.round(activity.maxGuestsPerDay * share);
       let n = 1;
