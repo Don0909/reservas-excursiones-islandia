@@ -41,6 +41,13 @@ describe("seaConditionsFor", () => {
     }
   });
 
+  // Mismos valores que en web/src/demo/simulation.test.ts: la demo debe dar lo mismo.
+  it("keeps the reference values shared with the web demo", () => {
+    expect(seaConditionsFor("2027-01-04")).toEqual({ waveHeightM: 3, windSpeedMs: 12 });
+    expect(seaConditionsFor("2027-01-10")).toEqual({ waveHeightM: 2.8, windSpeedMs: 12.7 });
+    expect(seaConditionsFor("2027-07-01")).toEqual({ waveHeightM: 0.2, windSpeedMs: 3.4 });
+  });
+
   it("rejects a date that does not exist", () => {
     expect(() => seaConditionsFor("2027-02-30")).toThrow();
   });

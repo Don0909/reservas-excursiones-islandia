@@ -102,3 +102,9 @@ export const demoActivities: Activity[] = [
     imageCredit: null,
   },
 ];
+
+// Límite de oleaje (en metros) de las excursiones en barco, igual que en el seed de la API.
+export const demoWaveLimits: Record<string, number> = {
+  "whale-watching-reykjavik": 3.0,
+  "coastal-rib-speedboat": 2.0,
+};

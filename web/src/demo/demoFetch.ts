@@ -1,3 +1,3 @@
 import { createDemoBackend } from "./demoBackend";
 
-export const demoFetch = createDemoBackend({ latencyMs: 300 }).fetch;
+export const demoFetch = createDemoBackend({ latencyMs: 300, withDemoBookings: true }).fetch;

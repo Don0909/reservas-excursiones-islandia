@@ -1,7 +1,10 @@
 import { addDays, isRealDate, toIsoDate } from "../lib/dates";
 import { EMAIL_PATTERN } from "../lib/validateBooking";
 import type { Activity, ActivityCategory } from "../types/activity";
-import { demoActivities } from "./demoData";
+import type { OperatorOverview } from "../types/operator";
+import { demoActivities, demoWaveLimits } from "./demoData";
+import { buildDemoBookings } from "./demoBookings";
+import { seaConditionsFor, seaStatus } from "./seaConditions";
 
 const CATEGORIES: ActivityCategory[] = ["aurora", "nature", "whales", "adventure"];
 const KEY_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -32,7 +35,14 @@ export interface DemoBackendOptions {
   now?: () => Date;
   latencyMs?: number;
   activities?: Activity[];
+  waveLimits?: Record<string, number>;
+  // Rellena los próximos 14 días con reservas ficticias (lo usa la demo publicada).
+  withDemoBookings?: boolean;
 }
+
+const DEMO_BOOKING_DAYS = 14;
+const DEFAULT_OVERVIEW_DAYS = 14;
+const MAX_OVERVIEW_DAYS = 31;
 
 function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -135,7 +145,29 @@ export function createDemoBackend(options: DemoBackendOptions = {}) {
   const now = options.now ?? (() => new Date());
   const latencyMs = options.latencyMs ?? 0;
   const activities = options.activities ?? demoActivities;
+  const waveLimits = options.waveLimits ?? demoWaveLimits;
   const bookings: StoredBooking[] = [];
+
+  // Reservas ficticias de los próximos días para que el panel del operador tenga datos.
+  function addDemoBookings() {
+    if (!options.withDemoBookings) return;
+    for (const b of buildDemoBookings(activities, now(), DEMO_BOOKING_DAYS)) {
+      const activity = activities.find((a) => a.id === b.activityId);
+      if (activity === undefined) continue;
+      bookings.push({
+        activitySlug: activity.slug,
+        date: b.date,
+        guests: b.guests,
+        customerName: b.customerName,
+        customerEmail: b.customerEmail,
+        referenceCode: b.referenceCode,
+        activity,
+        status: "confirmed",
+        createdAt: now().toISOString(),
+      });
+    }
+  }
+  addDemoBookings();
 
   function bookedGuests(activityId: number, date: string): number {
     return bookings
@@ -348,10 +380,73 @@ export function createDemoBackend(options: DemoBackendOptions = {}) {
     return json(200, toPublic(found));
   }
 
+  // Igual que GET /api/operator/overview de la API: solo datos agregados.
+  function operatorOverview(params: URLSearchParams): Response {
+    const issues: FieldIssue[] = [];
+    for (const key of ["from", "days"]) {
+      if (params.getAll(key).length > 1)
+        issues.push({ field: key, message: "Provide it only once" });
+    }
+    const from = params.get("from") ?? toIsoDate(now());
+    if (!isRealDate(from)) {
+      issues.push({ field: "from", message: "must be a real date in YYYY-MM-DD format" });
+    }
+    const rawDays = params.get("days");
+    const days =
+      rawDays === null ? DEFAULT_OVERVIEW_DAYS : /^\d+$/.test(rawDays) ? Number(rawDays) : NaN;
+    if (!(days >= 1 && days <= MAX_OVERVIEW_DAYS)) {
+      issues.push({
+        field: "days",
+        message: `Expected a whole number between 1 and ${MAX_OVERVIEW_DAYS}`,
+      });
+    }
+    if (issues.length > 0) return validationError("invalid_query", issues);
+
+    const start = new Date(`${from}T00:00:00Z`);
+    const dates = Array.from({ length: days }, (_, i) => toIsoDate(addDays(start, i)));
+
+    const overview: OperatorOverview = {
+      from,
+      to: dates.at(-1) ?? from,
+      activities: activities.map((a) => ({
+        slug: a.slug,
+        title: a.title,
+        category: a.category,
+        priceIsk: a.priceIsk,
+        maxGuestsPerDay: a.maxGuestsPerDay,
+        maxWaveHeightM: waveLimits[a.slug] ?? null,
+      })),
+      days: dates.map((date) => {
+        const sea = seaConditionsFor(date);
+        return {
+          date,
+          sea,
+          activities: activities.map((a) => {
+            const confirmed = bookings.filter(
+              (b) => b.activity.id === a.id && b.date === date && b.status === "confirmed",
+            );
+            const limit = waveLimits[a.slug];
+            return {
+              slug: a.slug,
+              guests: confirmed.reduce((sum, b) => sum + b.guests, 0),
+              bookings: confirmed.length,
+              revenueIsk: confirmed.reduce((sum, b) => sum + b.activity.priceIsk * b.guests, 0),
+              seaStatus: limit === undefined ? null : seaStatus(sea.waveHeightM, limit),
+            };
+          }),
+        };
+      }),
+    };
+    return json(200, overview);
+  }
+
   function handle(method: string, url: URL, init: RequestInit): Response {
     const path = url.pathname;
 
     if (method === "GET" && path === "/api/health") return json(200, { status: "ok" });
+    if (method === "GET" && path === "/api/operator/overview") {
+      return operatorOverview(url.searchParams);
+    }
     if (method === "GET" && path === "/api/activities") return listActivities(url.searchParams);
 
     const withSlug = /^\/api\/activities\/([^/]+)(\/availability)?$/.exec(path);
@@ -384,6 +479,7 @@ export function createDemoBackend(options: DemoBackendOptions = {}) {
     fetch: demoFetch,
     reset() {
       bookings.length = 0;
+      addDemoBookings();
     },
   };
 }

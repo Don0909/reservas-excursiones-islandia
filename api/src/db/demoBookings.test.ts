@@ -21,6 +21,14 @@ describe("buildDemoBookings", () => {
     );
   });
 
+  // Mismos valores que en web/src/demo/simulation.test.ts: la demo debe dar lo mismo.
+  it("keeps the reference totals shared with the web demo", () => {
+    const bookings = buildDemoBookings(activities, from, 14);
+    expect(bookings).toHaveLength(785);
+    expect(bookings.reduce((sum, b) => sum + b.guests, 0)).toBe(2493);
+    expect(bookings[0]?.referenceCode).toBe("DEMO-1-2027-01-04-1");
+  });
+
   it("covers every day in the range and nothing outside it", () => {
     const dates = new Set(buildDemoBookings(activities, from, 14).map((b) => b.date));
     expect(dates.size).toBe(14);
