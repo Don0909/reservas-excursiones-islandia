@@ -26,7 +26,7 @@ describe("GET /api/activities", () => {
   it("returns every activity with the expected shape", async () => {
     const res = await request(app).get("/api/activities");
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(7);
+    expect(res.body).toHaveLength(8);
     expect(res.body[0]).toMatchObject({
       slug: "northern-lights-hunt",
       priceIsk: 12900,
@@ -84,7 +84,7 @@ describe("GET /api/activities", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual([]);
     const after = await request(app).get("/api/activities");
-    expect(after.body).toHaveLength(7);
+    expect(after.body).toHaveLength(8);
   });
 });
 

@@ -64,9 +64,9 @@ describe("schema constraints", () => {
 
 describe("seedActivities", () => {
   it("inserts the activities once and is safe to repeat", () => {
-    expect(seedActivities(db)).toBe(7);
+    expect(seedActivities(db)).toBe(8);
     expect(seedActivities(db)).toBe(0);
-    expect(listActivities(db)).toHaveLength(7);
+    expect(listActivities(db)).toHaveLength(8);
   });
 });
 
@@ -106,7 +106,7 @@ describe("listActivities", () => {
     expect(listActivities(db, { search: attack })).toEqual([]);
     expect(findActivityBySlug(db, attack)).toBeUndefined();
     expect(findActivityBySlug(db, "' OR '1'='1")).toBeUndefined();
-    expect(listActivities(db)).toHaveLength(7);
+    expect(listActivities(db)).toHaveLength(8);
   });
 });
 

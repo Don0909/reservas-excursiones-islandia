@@ -88,4 +88,17 @@ export const demoActivities: Activity[] = [
     imageUrl: null,
     imageCredit: null,
   },
+  {
+    id: 8,
+    slug: "coastal-rib-speedboat",
+    title: "Coastal RIB Speedboat Tour",
+    description:
+      "A fast ride along the coast in a rigid inflatable boat to see sea cliffs, caves and seabirds. Flotation suits provided.",
+    category: "adventure",
+    priceIsk: 16900,
+    durationMinutes: 120,
+    maxGuestsPerDay: 24,
+    imageUrl: null,
+    imageCredit: null,
+  },
 ];

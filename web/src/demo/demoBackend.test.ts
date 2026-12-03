@@ -41,7 +41,7 @@ describe("demo backend: activities", () => {
     const { call } = setup();
     const res = await call("/api/activities");
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(7);
+    expect(res.body).toHaveLength(8);
   });
 
   it("filters by category, price and text, ignoring accents and case", async () => {
