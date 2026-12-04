@@ -60,6 +60,8 @@ describe("OperatorPage", () => {
       tile("Bookings at risk from the sea").getByText(String(kpis.bookingsAtRisk)),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Occupancy" })).toBeInTheDocument();
+    const occupancy = screen.getByRole("table", { name: /Percentage of daily seats booked/ });
+    expect(within(occupancy).getAllByRole("rowheader")).toHaveLength(8);
     expect(screen.getByRole("heading", { name: "Alerts" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Sea conditions" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Wave height forecast/ })).toBeInTheDocument();
