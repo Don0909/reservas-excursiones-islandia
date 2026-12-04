@@ -6,6 +6,8 @@ A small full-stack booking app for day tours in Iceland: browse activities, chec
 
 **Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server).
 
+**Related project:** [Logn](https://github.com/Don0909/vessel-data-dashboard) ([live demo](https://don0909.github.io/vessel-data-dashboard/)), a fleet console that turns a month of simulated vessel data (speed, impacts and fuel) into alerts for the manager on shore and the skipper on board. This app's [operator dashboard](#operator-dashboard) looks at the same bay from the bookings side: which departures the sea may cancel and whom to contact.
+
 > **Demo project.** All activities and data are fictional and not affiliated with any real company. Please do not enter real personal data: names and emails are stored in a local SQLite file.
 
 ## Features
