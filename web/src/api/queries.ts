@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import type { ActivityFilters } from "../lib/filterActivities";
 import { fetchActivities, fetchActivity } from "./activities";
 import { createBooking, fetchAvailability, lookupBooking } from "./bookings";
+import { fetchOperatorOverview, type OverviewRange } from "./operator";
 
 export function useActivities(filters: ActivityFilters) {
   return useQuery({
@@ -40,4 +41,12 @@ export function useCreateBooking() {
 
 export function useLookupBooking() {
   return useMutation({ mutationFn: lookupBooking, networkMode: "always", gcTime: 0 });
+}
+
+export function useOperatorOverview(range: OverviewRange = {}) {
+  return useQuery({
+    queryKey: ["operator-overview", range],
+    queryFn: ({ signal }) => fetchOperatorOverview(range, signal),
+    staleTime: 60_000,
+  });
 }

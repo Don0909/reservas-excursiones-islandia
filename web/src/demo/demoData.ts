@@ -88,4 +88,23 @@ export const demoActivities: Activity[] = [
     imageUrl: null,
     imageCredit: null,
   },
+  {
+    id: 8,
+    slug: "coastal-rib-speedboat",
+    title: "Coastal RIB Speedboat Tour",
+    description:
+      "A fast ride along the coast in a rigid inflatable boat to see sea cliffs, caves and seabirds. Flotation suits provided.",
+    category: "adventure",
+    priceIsk: 16900,
+    durationMinutes: 120,
+    maxGuestsPerDay: 24,
+    imageUrl: null,
+    imageCredit: null,
+  },
 ];
+
+// Límite de oleaje (en metros) de las excursiones en barco, igual que en el seed de la API.
+export const demoWaveLimits: Record<string, number> = {
+  "whale-watching-reykjavik": 3.0,
+  "coastal-rib-speedboat": 2.0,
+};

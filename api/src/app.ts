@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { sendError, sendValidationError } from "./http/errors.js";
 import { findActivityBySlug, listActivities } from "./repositories/activities.js";
 import { createBooking, findBooking, getAvailability } from "./repositories/bookings.js";
+import { getOperatorOverview } from "./repositories/operator.js";
 import { activityQuerySchema } from "./validation/activityQuery.js";
 import {
   availabilityQuerySchema,
@@ -10,6 +11,7 @@ import {
   idempotencyKeySchema,
   lookupSchema,
 } from "./validation/booking.js";
+import { operatorQuerySchema } from "./validation/operatorQuery.js";
 
 export interface AppOptions {
   now?: () => Date;
@@ -130,6 +132,17 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}) {
       return;
     }
     res.json(booking);
+  });
+
+  // Panel del operador: solo datos agregados (sin nombres ni emails). En un sistema real
+  // iría detrás de autenticación; en este proyecto de portfolio es público a propósito.
+  app.get("/api/operator/overview", (req, res) => {
+    const parsed = operatorQuerySchema(now()).safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, "invalid_query", parsed.error.issues);
+      return;
+    }
+    res.json(getOperatorOverview(db, parsed.data.from, parsed.data.days));
   });
 
   app.use("/api", (_req, res) => {

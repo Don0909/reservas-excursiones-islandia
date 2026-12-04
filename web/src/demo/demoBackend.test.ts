@@ -41,7 +41,7 @@ describe("demo backend: activities", () => {
     const { call } = setup();
     const res = await call("/api/activities");
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(7);
+    expect(res.body).toHaveLength(8);
   });
 
   it("filters by category, price and text, ignoring accents and case", async () => {
@@ -269,6 +269,63 @@ describe("demo backend: lookup", () => {
     const { post } = setup();
     for (const body of [{}, { referenceCode: "RI-X" }, { customerEmail: "ana@example.com" }]) {
       expect((await post("/api/bookings/lookup", body)).status).toBe(400);
+    }
+  });
+});
+
+describe("demo backend: operator overview", () => {
+  type Day = { date: string; activities: { slug: string; guests: number; seaStatus: unknown }[] };
+  const find = (day: Day, slug: string) => day.activities.find((a) => a.slug === slug);
+
+  it("covers 14 days from today and adds up the bookings", async () => {
+    const { call, post } = setup();
+    await post("/api/bookings", booking);
+    await post("/api/bookings", { ...booking, guests: 3 });
+
+    const res = await call("/api/operator/overview");
+    expect(res.status).toBe(200);
+    expect(res.body.from).toBe("2026-11-24");
+    expect(res.body.to).toBe("2026-12-07");
+    expect(res.body.days).toHaveLength(14);
+
+    const later = await call("/api/operator/overview?from=2026-12-10&days=1");
+    const day = later.body.days[0] as Day;
+    expect(find(day, "glacier-hike")).toMatchObject({
+      guests: 5,
+      bookings: 2,
+      revenueIsk: 5 * 19900,
+      seaStatus: null,
+    });
+    expect(["go", "caution", "no-go"]).toContain(find(day, "coastal-rib-speedboat")?.seaStatus);
+  });
+
+  it("only fills in demo bookings when asked to, and never exposes names or emails", async () => {
+    const empty = createDemoBackend({ now: () => NOW });
+    const emptyBody = await (await empty.fetch("/api/operator/overview")).json();
+    expect(emptyBody.days[0].activities.every((a: { guests: number }) => a.guests === 0)).toBe(
+      true,
+    );
+
+    const filled = createDemoBackend({ now: () => NOW, withDemoBookings: true });
+    const text = await (await filled.fetch("/api/operator/overview")).text();
+    const body = JSON.parse(text);
+    expect(body.days[0].activities.some((a: { guests: number }) => a.guests > 0)).toBe(true);
+    expect(text).not.toContain("Demo guest");
+    expect(text).not.toContain("@example.com");
+  });
+
+  it("rejects invalid dates and ranges like the API", async () => {
+    const { call } = setup();
+    for (const [query, field] of [
+      ["days=0", "days"],
+      ["days=32", "days"],
+      ["days=two", "days"],
+      ["from=2027-02-30", "from"],
+    ]) {
+      const res = await call(`/api/operator/overview?${query}`);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("invalid_query");
+      expect(res.body.error.details[0].field).toBe(field);
     }
   });
 });

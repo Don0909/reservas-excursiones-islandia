@@ -25,6 +25,15 @@ export const migrations: Migration[] = [
         WHERE unit_price_isk IS NULL;
     `,
   },
+  {
+    // Límite de oleaje para las excursiones en barco; NULL en las que no salen al mar.
+    version: 4,
+    sql: `
+      ALTER TABLE activities ADD COLUMN max_wave_height_m REAL
+        CHECK (max_wave_height_m IS NULL OR max_wave_height_m > 0);
+      UPDATE activities SET max_wave_height_m = 3.0 WHERE slug = 'whale-watching-reykjavik';
+    `,
+  },
 ];
 
 export const latestVersion = migrations.at(-1)?.version ?? 1;

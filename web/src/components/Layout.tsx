@@ -42,6 +42,9 @@ export function Layout() {
               <Link to="/bookings" className="text-sm font-medium text-link hover:underline">
                 My bookings
               </Link>
+              <Link to="/operator" className="text-sm font-medium text-link hover:underline">
+                Operator
+              </Link>
               <ThemeToggle />
             </nav>
           </div>

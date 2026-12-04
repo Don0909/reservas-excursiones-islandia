@@ -16,6 +16,7 @@ A small full-stack booking app for day tours in Iceland: browse activities, chec
 - **No overbooking:** checking the remaining capacity and saving the booking happen in a single database transaction.
 - **Safe retries:** every booking attempt carries an `Idempotency-Key`, so retrying after a network failure never creates a duplicate booking.
 - "My bookings": look up a booking with its reference code and email. A wrong code and a wrong email get the identical answer, so nobody can find out which codes exist.
+- **Operator dashboard** (`/operator`): occupancy for the next 14 days, booked revenue and which boat trips are at risk from the sea, with a list of the bookings to contact. See [Operator dashboard](#operator-dashboard) below.
 
 ## Tech stack
 
@@ -83,6 +84,7 @@ npm run build         # type-check and build
 | GET    | `/api/activities/:slug/availability?date=` | Spots left on a date (`YYYY-MM-DD`)                           |
 | POST   | `/api/bookings`                            | Create a booking. Optional `Idempotency-Key` header           |
 | POST   | `/api/bookings/lookup`                     | Find a booking by `referenceCode` and `customerEmail`         |
+| GET    | `/api/operator/overview?from=&days=`       | Totals per tour and day, plus sea conditions (1–31 days)      |
 
 ## Design decisions
 
@@ -96,6 +98,27 @@ npm run build         # type-check and build
 - **Network failures.** Requests are always attempted, even if the browser believes it is offline, because otherwise TanStack Query pauses them silently and the user waits forever.
 - **Hostile input.** SQL is parametrised, React escapes the output, and there are tests for SQL injection and for names that contain HTML.
 
+## Operator dashboard
+
+![Operator dashboard: indicators and sea alerts](docs/operator-dashboard.png)
+
+A page for the tour operator rather than for travellers. It answers three questions for the next 14 days: how full each tour is, how much has been booked, and which boat trips the sea may cancel.
+
+- **Indicators:** guests in the next 7 days, average occupancy, booked revenue and bookings at risk from the sea.
+- **Alerts:** each booked boat departure on a caution or no-go day, with how many guests and bookings need a call.
+- **Occupancy heatmap:** tours by day, in five steps of one blue. A "Show as table" button switches to plain "guests / seats" numbers.
+- **Sea conditions:** daily wave height with a dashed line for each boat's limit, and a go / caution / no-go row per boat.
+
+![Sea conditions chart with the wave limits of each boat tour](docs/operator-sea-conditions.png)
+
+Decisions behind it:
+
+- **Simulated sea data.** Wave height comes from a deterministic model (season, two sine waves and seeded noise), not from a weather service. The same date always gives the same sea, so tests can check exact values and the demo works offline. A real forecast API could replace the model later behind the same function.
+- **Status rule.** Each boat tour has a maximum wave height in the database (whale watching 3.0 m, RIB 2.0 m). Above the limit is no-go; above 80% of it is caution.
+- **Aggregates only.** The endpoint returns totals per tour and day, never names or emails, and the demo bookings are generated with fictional details.
+- **No chart library.** The chart is a small hand-written SVG. It has a text description for screen readers, and the same numbers are in the table under it.
+- **Colours.** The palette comes from combinations in Sanzo Wada's _A Dictionary of Color Combinations_ that share a colour with the site's theme. Each colour was checked for contrast in light and dark mode and with colour-blindness simulations. Statuses never rely on colour alone: they always carry a symbol and a word (● Go, ▲ Caution, ✕ No-go).
+
 ## Tests and CI
 
 Both packages have unit, API and component tests. GitHub Actions runs the format check, lint, tests and build for the API and the web app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
@@ -108,7 +131,8 @@ Both packages have unit, API and component tests. GitHub Actions runs the format
 - Activity photos are placeholders (emoji) for now.
 - No end-to-end tests with a real browser yet.
 - Cancelling a booking is not implemented.
-- The date helpers are duplicated between `api` and `web`.
+- The date helpers are duplicated between `api` and `web`, and so are the sea model and the demo bookings generator (tests on both sides share the same reference values to catch drift).
+- The operator dashboard has no login. In a real system it would sit behind authentication.
 
 ## Project structure
 
@@ -120,9 +144,10 @@ api/                 Express API
   src/http/          error responses
 web/                 React app
   src/api/           API client and TanStack Query hooks
-  src/components/    UI components
+  src/components/    UI components (operator/ holds the dashboard)
   src/pages/         routes
   src/lib/           pure helpers, validation and their tests
+docs/                screenshots
 .github/workflows/   CI
 ```
 

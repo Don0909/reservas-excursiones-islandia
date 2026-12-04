@@ -1,6 +1,11 @@
 import type { Activity } from "../types.js";
 
-export const seedData: Activity[] = [
+// Solo las excursiones en barco tienen límite de oleaje (en metros).
+export interface SeedActivity extends Activity {
+  maxWaveHeightM: number | null;
+}
+
+export const seedData: SeedActivity[] = [
   {
     id: 1,
     slug: "northern-lights-hunt",
@@ -13,6 +18,7 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 40,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: null,
   },
   {
     id: 2,
@@ -26,6 +32,7 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 50,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: null,
   },
   {
     id: 3,
@@ -38,6 +45,7 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 60,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: 3.0,
   },
   {
     id: 4,
@@ -51,6 +59,7 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 24,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: null,
   },
   {
     id: 5,
@@ -63,6 +72,7 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 30,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: null,
   },
   {
     id: 6,
@@ -75,6 +85,7 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 16,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: null,
   },
   {
     id: 7,
@@ -87,5 +98,20 @@ export const seedData: Activity[] = [
     maxGuestsPerDay: 40,
     imageUrl: null,
     imageCredit: null,
+    maxWaveHeightM: null,
+  },
+  {
+    id: 8,
+    slug: "coastal-rib-speedboat",
+    title: "Coastal RIB Speedboat Tour",
+    description:
+      "A fast ride along the coast in a rigid inflatable boat to see sea cliffs, caves and seabirds. Flotation suits provided.",
+    category: "adventure",
+    priceIsk: 16900,
+    durationMinutes: 120,
+    maxGuestsPerDay: 24,
+    imageUrl: null,
+    imageCredit: null,
+    maxWaveHeightM: 2.0,
   },
 ];
