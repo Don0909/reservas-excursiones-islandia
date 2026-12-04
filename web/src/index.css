@@ -33,6 +33,12 @@
   --cat-nature: #064f6e;
   --cat-whales: #3f4fb0;
   --cat-adventure: #8a5200;
+  /* Panel del operador: paleta B, Wada 312 (Helvetia Blue, Artemesia Green) + Raw Sienna (279) y Carmine Red (245) */
+  --viz-seq: #005b8d;
+  --viz-wave: #005b8d;
+  --viz-go: #709390;
+  --viz-caution: #bb7125;
+  --viz-nogo: #a62c37;
   --shadow: 0 8px 30px rgba(5, 18, 48, 0.06);
 }
 
@@ -61,6 +67,12 @@
   --cat-nature: #7cc4e8;
   --cat-whales: #aab4ff;
   --cat-adventure: #f99d1b;
+  /* Light Glaucous Blue (119), Yellow Orange (312) y Grenadine Pink (6): 3:1 o más sobre Deep Indigo */
+  --viz-seq: #a5c8d1;
+  --viz-wave: #a5c8d1;
+  --viz-go: #709390;
+  --viz-caution: #f99d1b;
+  --viz-nogo: #f48067;
   --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
@@ -91,6 +103,11 @@
   --color-cat-nature: var(--cat-nature);
   --color-cat-whales: var(--cat-whales);
   --color-cat-adventure: var(--cat-adventure);
+  --color-viz-seq: var(--viz-seq);
+  --color-viz-wave: var(--viz-wave);
+  --color-viz-go: var(--viz-go);
+  --color-viz-caution: var(--viz-caution);
+  --color-viz-nogo: var(--viz-nogo);
   --shadow-card: var(--shadow);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Plus Jakarta Sans Variable", "Inter Variable", system-ui, sans-serif;
