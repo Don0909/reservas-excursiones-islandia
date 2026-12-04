@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { pageTitle } from "../lib/siteName";
 
 interface NotFoundPageProps {
   message?: string;
@@ -8,7 +9,7 @@ interface NotFoundPageProps {
 export function NotFoundPage({
   message = "The page you are looking for does not exist.",
 }: NotFoundPageProps) {
-  useDocumentTitle("Page not found | Reservas Excursiones Islandia");
+  useDocumentTitle(pageTitle("Page not found"));
 
   return (
     <section className="py-16 text-center">

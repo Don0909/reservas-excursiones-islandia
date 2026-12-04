@@ -9,6 +9,7 @@ import {
   type LookupFormErrors,
   type LookupFormValues,
 } from "../lib/validateLookup";
+import { pageTitle } from "../lib/siteName";
 
 const emptyValues: LookupFormValues = { referenceCode: "", customerEmail: "" };
 
@@ -17,7 +18,7 @@ const inputClass =
 const labelClass = "mb-1 block text-xs text-muted";
 
 export function BookingsPage() {
-  useDocumentTitle("My bookings | Reservas Excursiones Islandia");
+  useDocumentTitle(pageTitle("My bookings"));
   const idPrefix = useId();
   const codeRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);

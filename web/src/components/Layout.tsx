@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { isDemoMode } from "../api/transport";
 import { ThemeToggle } from "./ThemeToggle";
+import { SITE_NAME } from "../lib/siteName";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -36,7 +37,7 @@ export function Layout() {
         <div className="mx-auto max-w-6xl px-4 py-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">
-              <Link to="/">Reservas Excursiones Islandia</Link>
+              <Link to="/">{SITE_NAME}</Link>
             </h1>
             <nav aria-label="Main" className="flex items-center gap-4">
               <Link to="/bookings" className="text-sm font-medium text-link hover:underline">
