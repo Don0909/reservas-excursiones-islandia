@@ -57,6 +57,19 @@ export function Layout() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
+      <footer className="mx-auto max-w-6xl border-t border-line px-4 py-6 text-xs text-muted">
+        Related project:{" "}
+        <a
+          className="text-link underline"
+          href="https://don0909.github.io/vessel-data-dashboard/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Logn, a fleet console
+        </a>{" "}
+        that turns simulated vessel data (speed, impacts and fuel) into alerts for the manager on
+        shore and the skipper on board.
+      </footer>
     </div>
   );
 }
