@@ -10,8 +10,8 @@ import { axeViolations } from "./test/axe";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
 
-function renderAt(path: string, theme: Theme) {
-  const backend = createDemoBackend({ now: () => NOW, latencyMs: 0 });
+function renderAt(path: string, theme: Theme, withDemoBookings = false) {
+  const backend = createDemoBackend({ now: () => NOW, latencyMs: 0, withDemoBookings });
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
     backend.fetch(String(input), init),
   );
@@ -81,6 +81,18 @@ describe.each<Theme>(["light", "dark"])("accessibility (axe) in %s theme", (them
     await user.type(screen.getByLabelText("Email"), "guest@example.com");
     await user.click(lookUp);
     expect(await screen.findByText("Booking found")).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("operator dashboard has no violations, in both occupancy views and with all alerts", async () => {
+    const user = userEvent.setup();
+    const { container } = renderAt("/operator", theme, true);
+    expect(await screen.findByRole("heading", { name: "Sea conditions" })).toBeInTheDocument();
+
+    expect(await axeViolations(container)).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Show as table" }));
+    await user.click(screen.getByRole("button", { name: /Show all \d+ alerts/ }));
     expect(await axeViolations(container)).toEqual([]);
   });
 });
