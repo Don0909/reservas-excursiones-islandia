@@ -59,6 +59,8 @@ describe("OperatorPage", () => {
     expect(
       tile("Bookings at risk from the sea").getByText(String(kpis.bookingsAtRisk)),
     ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Occupancy" })).toBeInTheDocument();
+    expect(screen.getAllByRole("rowheader")).toHaveLength(8);
   });
 
   it("shows an error with a retry button when the API fails", async () => {
