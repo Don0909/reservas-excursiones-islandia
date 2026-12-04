@@ -8,9 +8,10 @@ import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import type { ActivityFilters } from "../lib/filterActivities";
 import { filtersToParams, parseFilters } from "../lib/parseFilters";
+import { pageTitle } from "../lib/siteName";
 
 export function HomePage() {
-  useDocumentTitle("Reservas Excursiones Islandia");
+  useDocumentTitle(pageTitle());
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(params), [params]);
   const debouncedFilters = useDebouncedValue(filters, 300);

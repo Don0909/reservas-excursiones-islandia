@@ -10,6 +10,7 @@ import { categoryInfo } from "../lib/categories";
 import { formatDuration } from "../lib/formatDuration";
 import { formatPrice } from "../lib/formatPrice";
 import { NotFoundPage } from "./NotFoundPage";
+import { pageTitle } from "../lib/siteName";
 
 export function ActivityDetailPage() {
   const { slug } = useParams();
@@ -19,11 +20,7 @@ export function ActivityDetailPage() {
   const notFound = error instanceof ApiError && error.status === 404;
 
   useDocumentTitle(
-    activity
-      ? `${activity.title} | Reservas Excursiones Islandia`
-      : notFound
-        ? "Page not found | Reservas Excursiones Islandia"
-        : "Reservas Excursiones Islandia",
+    activity ? pageTitle(activity.title) : notFound ? pageTitle("Page not found") : pageTitle(),
   );
 
   if (activity === undefined) {

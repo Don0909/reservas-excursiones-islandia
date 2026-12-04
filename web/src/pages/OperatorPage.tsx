@@ -9,9 +9,10 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { buildOccupancyRows } from "../lib/occupancy";
 import { computeOperatorKpis, formatDateRange } from "../lib/operatorKpis";
 import { buildBoatTourStatuses, buildSeaAlerts } from "../lib/sea";
+import { pageTitle } from "../lib/siteName";
 
 export function OperatorPage() {
-  useDocumentTitle("Operator dashboard | Reservas Excursiones Islandia");
+  useDocumentTitle(pageTitle("Operator dashboard"));
   const overview = useOperatorOverview();
   const data = overview.data;
   const kpis = useMemo(() => (data === undefined ? undefined : computeOperatorKpis(data)), [data]);
