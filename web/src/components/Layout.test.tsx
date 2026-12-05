@@ -23,5 +23,11 @@ describe("Layout", () => {
     expect(link).toHaveAttribute("href", "https://don0909.github.io/vessel-data-dashboard/");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noreferrer");
+
+    const guide = within(footer).getByRole("link", { name: "the guide app" });
+    expect(guide).toHaveAttribute(
+      "href",
+      "https://don0909.github.io/reservas-excursiones-islandia/guide/",
+    );
   });
 });
