@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { sendError, sendValidationError } from "./http/errors.js";
 import { findActivityBySlug, listActivities } from "./repositories/activities.js";
 import { createBooking, findBooking, getAvailability } from "./repositories/bookings.js";
+import { getDeparture, listDepartures, setCheckIn } from "./repositories/guide.js";
 import { getOperatorOverview } from "./repositories/operator.js";
 import { activityQuerySchema } from "./validation/activityQuery.js";
 import {
@@ -11,6 +12,7 @@ import {
   idempotencyKeySchema,
   lookupSchema,
 } from "./validation/booking.js";
+import { checkInSchema, guideQuerySchema, referenceCodeSchema } from "./validation/guide.js";
 import { operatorQuerySchema } from "./validation/operatorQuery.js";
 
 export interface AppOptions {
@@ -143,6 +145,56 @@ export function createApp(db: DatabaseSync, options: AppOptions = {}) {
       return;
     }
     res.json(getOperatorOverview(db, parsed.data.from, parsed.data.days));
+  });
+
+  // App del guía: salidas del día y check-in. La lista de una salida lleva nombres (no emails)
+  // para reconocer a cada persona; igual que el panel, en un sistema real iría con login.
+  app.get("/api/guide/departures", (req, res) => {
+    const parsed = guideQuerySchema(now()).safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, "invalid_query", parsed.error.issues);
+      return;
+    }
+    res.json(listDepartures(db, parsed.data.date));
+  });
+
+  app.get("/api/guide/departures/:slug", (req, res) => {
+    const parsed = guideQuerySchema(now()).safeParse(req.query);
+    if (!parsed.success) {
+      sendValidationError(res, "invalid_query", parsed.error.issues);
+      return;
+    }
+    const detail = getDeparture(db, String(req.params.slug), parsed.data.date);
+    if (detail === undefined) {
+      sendError(res, 404, "departure_not_found", "No bookings for this tour on that date.");
+      return;
+    }
+    res.json(detail);
+  });
+
+  app.put("/api/bookings/:code/check-in", (req, res) => {
+    const code = referenceCodeSchema.safeParse(req.params.code);
+    const parsed = checkInSchema(now()).safeParse(req.body);
+    if (!parsed.success) {
+      sendValidationError(res, "invalid_body", parsed.error.issues);
+      return;
+    }
+    if (!code.success) {
+      sendError(res, 404, "booking_not_found", "Booking not found.");
+      return;
+    }
+    const result = setCheckIn(db, code.data, parsed.data);
+    switch (result.status) {
+      case "booking_not_found":
+        sendError(res, 404, "booking_not_found", "Booking not found.");
+        return;
+      case "booking_cancelled":
+        sendError(res, 409, "booking_cancelled", "This booking was cancelled.");
+        return;
+      case "ok":
+        res.json({ referenceCode: result.referenceCode, checkedInAt: result.checkedInAt });
+        return;
+    }
   });
 
   app.use("/api", (_req, res) => {
