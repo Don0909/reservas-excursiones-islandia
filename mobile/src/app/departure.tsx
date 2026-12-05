@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "../components/Screen";
 import { SyncBanner } from "../components/SyncBanner";
 import { ErrorMessage, Loading, Progress, SeaChip, styles } from "../components/ui";
-import { fetchDeparture, isNetworkError } from "../data/client";
+import { fetchDeparture, isNetworkError } from "../api/client";
 import { useWebTitle } from "../lib/useWebTitle";
 import { useCheckIns } from "../sync/CheckInProvider";
 import { onBoard, withPending } from "../sync/queue";

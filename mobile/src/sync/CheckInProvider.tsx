@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { isNetworkError, sendCheckIn } from "../data/client";
+import { isNetworkError, sendCheckIn } from "../api/client";
 import { flush, queueChange, type PendingChanges, type Rejected } from "./queue";
 
 const STORAGE_KEY = "guide:pending-check-ins";

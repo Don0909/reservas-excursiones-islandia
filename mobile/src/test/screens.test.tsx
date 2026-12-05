@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { setSimulatedNoSignal } from "../data/client";
+import { setSimulatedNoSignal } from "../api/client";
 import DepartureScreen from "../app/departure";
 import RootLayout from "../app/_layout";
 import TodayScreen from "../app/index";

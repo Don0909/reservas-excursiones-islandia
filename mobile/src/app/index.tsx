@@ -6,12 +6,7 @@ import { Pressable, Switch, Text, View } from "react-native";
 import { Screen } from "../components/Screen";
 import { SyncBanner } from "../components/SyncBanner";
 import { ErrorMessage, Loading, Progress, SeaChip, Title, styles } from "../components/ui";
-import {
-  fetchDay,
-  fetchDeparture,
-  isSimulatedNoSignal,
-  setSimulatedNoSignal,
-} from "../data/client";
+import { fetchDay, fetchDeparture, isSimulatedNoSignal, setSimulatedNoSignal } from "../api/client";
 import { useWebTitle } from "../lib/useWebTitle";
 import { useCheckIns } from "../sync/CheckInProvider";
 import { colors, space } from "../theme";
