@@ -4,7 +4,7 @@
 
 A small full-stack booking app for day tours in Iceland: browse activities, check live availability and book a spot. It is a portfolio project, built to practise a modern TypeScript stack and to handle the failure cases that real booking systems have to deal with.
 
-**Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server).
+**Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server) · **Guide app:** https://don0909.github.io/reservas-excursiones-islandia/guide/ (open it on a phone).
 
 **Related project:** [Logn](https://github.com/Don0909/vessel-data-dashboard) ([live demo](https://don0909.github.io/vessel-data-dashboard/)), a fleet console that turns a month of simulated vessel data (speed, impacts and fuel) into alerts for the manager on shore and the skipper on board. This app's [operator dashboard](#operator-dashboard) looks at the same bay from the bookings side: which departures the sea may cancel and whom to contact.
 
@@ -18,6 +18,7 @@ A small full-stack booking app for day tours in Iceland: browse activities, chec
 - **No overbooking:** checking the remaining capacity and saving the booking happen in a single database transaction.
 - **Safe retries:** every booking attempt carries an `Idempotency-Key`, so retrying after a network failure never creates a duplicate booking.
 - "My bookings": look up a booking with its reference code and email. A wrong code and a wrong email get the identical answer, so nobody can find out which codes exist.
+- **Guide app** (`mobile/`, Expo): today's departures and a check-in list per tour, which keeps working without signal. See [Guide app](#guide-app) below.
 - **Operator dashboard** (`/operator`): occupancy for the next 14 days, booked revenue and which boat trips are at risk from the sea, with a list of the bookings to contact. See [Operator dashboard](#operator-dashboard) below.
 
 ## Tech stack
@@ -87,6 +88,9 @@ npm run build         # type-check and build
 | POST   | `/api/bookings`                            | Create a booking. Optional `Idempotency-Key` header           |
 | POST   | `/api/bookings/lookup`                     | Find a booking by `referenceCode` and `customerEmail`         |
 | GET    | `/api/operator/overview?from=&days=`       | Totals per tour and day, plus sea conditions (1–31 days)      |
+| GET    | `/api/guide/departures?date=`              | Tours with bookings that day, guests on board and the sea     |
+| GET    | `/api/guide/departures/:slug?date=`        | The bookings of one departure, by name, to check in           |
+| PUT    | `/api/bookings/:code/check-in`             | Mark a booking on board (`checkedIn`, optional `at`), or undo |
 
 ## Design decisions
 
@@ -121,9 +125,24 @@ Decisions behind it:
 - **No chart library.** The chart is a small hand-written SVG. It has a text description for screen readers, and the same numbers are in the table under it.
 - **Colours.** The palette comes from combinations in Sanzo Wada's _A Dictionary of Color Combinations_ that share a colour with the site's theme. Each colour was checked for contrast in light and dark mode and with colour-blindness simulations. Statuses never rely on colour alone: they always carry a symbol and a word (● Go, ▲ Caution, ✕ No-go).
 
+## Guide app
+
+| Today                                                                                                | A departure, without signal                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Today: every tour with bookings, guests on board and the sea for boat tours](docs/guide-today.jpg) | ![A departure offline: 6 of 39 on board, two check-ins marked "not synced yet" and a banner saying they will sync when the signal is back](docs/guide-offline.jpg) |
+
+`mobile/` is a phone app for the guide on the pier or at the bus, built with Expo and React Native. It reads the same API: today's tours, then a list of bookings per tour to check in, with a big "on board" counter and a search by name or code.
+
+- **Made for signal that comes and goes.** A check-in is saved on the phone and shown at once, then sent; while anything is waiting the app retries every 15 seconds and says how many check-ins will sync. Every guest list of the day is loaded while there is signal, so each still opens without it.
+- **Safe to send twice.** `PUT /api/bookings/:code/check-in` sets a state instead of adding one, so a retry after a dropped connection changes nothing. Each check-in carries the time the guide tapped; if two arrive, the server keeps the earlier one, because an offline phone can sync an old check-in after a newer one.
+- **Only the last tap counts.** Check in, undo and check in again offline, and one change is sent, in the order the guide made them. A change the server refuses (a cancelled booking) is shown to the guide instead of retried forever.
+- **Names, never emails.** The guide needs a name to recognise someone; emails stay out of the guide's endpoints.
+- **Try it from a link.** Without `EXPO_PUBLIC_API_URL` the app runs on the same in-browser demo backend as the web demo, with fictional bookings for today. The demo has no real dead zone, so a "simulate no signal" switch makes one.
+- Light theme only, for daylight; large buttons for gloves; the sea status with a symbol and a word, as on the dashboard.
+
 ## Tests and CI
 
-Both packages have unit, API and component tests. GitHub Actions runs the format check, lint, tests and build for the API and the web app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
+All three packages have unit, API and component tests. GitHub Actions runs the format check, lint, tests and build for the API, the web app and the guide app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
 
 ## Known limitations and next steps
 
@@ -134,7 +153,8 @@ Both packages have unit, API and component tests. GitHub Actions runs the format
 - No end-to-end tests with a real browser yet.
 - Cancelling a booking is not implemented.
 - The date helpers are duplicated between `api` and `web`, and so are the sea model and the demo bookings generator (tests on both sides share the same reference values to catch drift).
-- The operator dashboard has no login. In a real system it would sit behind authentication.
+- The operator dashboard and the guide's endpoints have no login. In a real system they would sit behind authentication, and the guide would only see their own tours.
+- The guide app has been tested in the browser and with Jest, not yet on a real phone through Expo Go. Waiting check-ins are kept on the phone, but the guest lists are kept in memory only, so they need signal again after the app is closed.
 
 ## Project structure
 
@@ -149,6 +169,7 @@ web/                 React app
   src/components/    UI components (operator/ holds the dashboard)
   src/pages/         routes
   src/lib/           pure helpers, validation and their tests
+mobile/              guide app (Expo, React Native)
 docs/                screenshots
 .github/workflows/   CI
 ```
