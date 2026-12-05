@@ -339,3 +339,62 @@ describe("demo backend: cancellation", () => {
     await expect(promise).rejects.toMatchObject({ name: "AbortError" });
   });
 });
+
+describe("demo backend: guide", () => {
+  const put = (call: ReturnType<typeof setup>["call"], code: string, body: unknown) =>
+    call(`/api/bookings/${code}/check-in`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" },
+    });
+
+  it("lists the day's departures and a departure's bookings by name, like the API", async () => {
+    const { call, post } = setup();
+    const first = await post("/api/bookings", { ...booking, customerName: "Zoe" });
+    await post("/api/bookings", { ...booking, customerName: "adam", guests: 1 });
+
+    const day = await call("/api/guide/departures?date=2026-12-10");
+    expect(day.status).toBe(200);
+    expect(day.body.departures).toEqual([
+      expect.objectContaining({ slug: "glacier-hike", guests: 3, bookings: 2, checkedInGuests: 0 }),
+    ]);
+
+    const detail = await call("/api/guide/departures/glacier-hike?date=2026-12-10");
+    expect(detail.body.bookings.map((b: { customerName: string }) => b.customerName)).toEqual([
+      "adam",
+      "Zoe",
+    ]);
+    expect(JSON.stringify(detail.body)).not.toContain("@");
+
+    const checked = await put(call, first.body.referenceCode, { checkedIn: true });
+    expect(checked.body.checkedInAt).toBe(NOW.toISOString());
+    const after = await call("/api/guide/departures?date=2026-12-10");
+    expect(after.body.departures[0]).toMatchObject({ checkedInGuests: 2, checkedInBookings: 1 });
+  });
+
+  it("keeps the earliest check-in time and can take a check-in back", async () => {
+    const { call, post } = setup();
+    const created = await post("/api/bookings", booking);
+    const code = created.body.referenceCode;
+
+    await put(call, code, { checkedIn: true, at: "2026-11-24T11:50:00Z" });
+    const later = await put(call, code, { checkedIn: true, at: "2026-11-24T11:55:00Z" });
+    expect(later.body.checkedInAt).toBe("2026-11-24T11:50:00.000Z");
+    const undone = await put(call, code, { checkedIn: false });
+    expect(undone.body.checkedInAt).toBeNull();
+  });
+
+  it("answers errors like the API", async () => {
+    const { call, post } = setup();
+    const created = await post("/api/bookings", booking);
+    expect((await call("/api/guide/departures?date=2026-02-30")).status).toBe(400);
+    expect((await call("/api/guide/departures/glacier-hike?date=2026-12-11")).status).toBe(404);
+    expect((await put(call, "RI-NOPE", { checkedIn: true })).status).toBe(404);
+    const future = await put(call, created.body.referenceCode, {
+      checkedIn: true,
+      at: "2026-11-25T00:00:00Z",
+    });
+    expect(future.status).toBe(400);
+    expect(future.body.error.details[0].field).toBe("at");
+  });
+});
