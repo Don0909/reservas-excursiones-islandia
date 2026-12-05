@@ -57,18 +57,32 @@ export function Layout() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-6xl border-t border-line px-4 py-6 text-xs text-muted">
-        Related project:{" "}
-        <a
-          className="text-link underline"
-          href="https://don0909.github.io/vessel-data-dashboard/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Logn, a fleet console
-        </a>{" "}
-        that turns simulated vessel data (speed, impacts and fuel) into alerts for the manager on
-        shore and the skipper on board.
+      <footer className="mx-auto max-w-6xl space-y-1 border-t border-line px-4 py-6 text-xs text-muted">
+        <p>
+          On a phone:{" "}
+          <a
+            className="text-link underline"
+            href="https://don0909.github.io/reservas-excursiones-islandia/guide/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            the guide app
+          </a>{" "}
+          that tour guides use to check guests in, even without signal.
+        </p>
+        <p>
+          Related project:{" "}
+          <a
+            className="text-link underline"
+            href="https://don0909.github.io/vessel-data-dashboard/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Logn, a fleet console
+          </a>{" "}
+          that turns simulated vessel data (speed, impacts and fuel) into alerts for the manager on
+          shore and the skipper on board.
+        </p>
       </footer>
     </div>
   );

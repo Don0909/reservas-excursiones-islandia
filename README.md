@@ -1,14 +1,20 @@
-# Reservas Excursiones Islandia
+# Iceland Excursions
 
 ![CI](https://github.com/Don0909/reservas-excursiones-islandia/actions/workflows/ci.yml/badge.svg)
 
-A small full-stack booking app for day tours in Iceland: browse activities, check live availability and book a spot. It is a portfolio project, built to practise a modern TypeScript stack and to handle the failure cases that real booking systems have to deal with.
+A small full-stack booking system for day tours in Iceland, in three parts: a website where travellers browse tours, check availability and book a spot; an operator dashboard that shows how full the next two weeks are and which boat trips the sea may cancel; and a phone app the guide uses to check guests in on the pier, even without signal. It is a portfolio project (repository `reservas-excursiones-islandia`), built to practise a modern TypeScript stack and to handle the failure cases that real booking systems have to deal with. **Case study:** [docs/case-study.md](docs/case-study.md): the problem, the decisions, what went wrong and what I would measure.
 
 **Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server) · **Guide app:** https://don0909.github.io/reservas-excursiones-islandia/guide/ (open it on a phone).
 
 **Related project:** [Logn](https://github.com/Don0909/vessel-data-dashboard) ([live demo](https://don0909.github.io/vessel-data-dashboard/)), a fleet console that turns a month of simulated vessel data (speed, impacts and fuel) into alerts for the manager on shore and the skipper on board. This app's [operator dashboard](#operator-dashboard) looks at the same bay from the bookings side: which departures the sea may cancel and whom to contact.
 
 > **Demo project.** All activities and data are fictional and not affiliated with any real company. Please do not enter real personal data: names and emails are stored in a local SQLite file.
+
+![An 18-second tour: the tours on the home page, a whale watching trip booked and confirmed, the operator dashboard with its indicators, sea alerts, occupancy heatmap and wave chart, and the guide app checking guests in without signal](docs/demo.gif)
+
+| Tours                                                                                    | Booking                                                                                          | Confirmation                                                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| ![Home page: the tours as cards, with search, category and price filters](docs/home.jpg) | ![A tour page with the booking form: date, spots left, guests, name and email](docs/booking.jpg) | ![The booking confirmed, with its reference code and total](docs/booking-confirmed.jpg) |
 
 ## Features
 
@@ -26,8 +32,9 @@ A small full-stack booking app for day tours in Iceland: browse activities, chec
 | Area     | Tools                                                                          |
 | -------- | ------------------------------------------------------------------------------ |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query            |
+| Phone    | Expo, React Native, Expo Router, AsyncStorage for check-ins waiting to sync    |
 | Backend  | Node.js, Express, TypeScript, Zod, SQLite (`node:sqlite`)                      |
-| Testing  | Vitest, Testing Library, Supertest                                             |
+| Testing  | Vitest, Testing Library, axe, Supertest, Jest and React Native Testing Library |
 | Tooling  | ESLint, Prettier, GitHub Actions (format check, lint, tests and build on push) |
 
 ## Architecture
@@ -35,10 +42,11 @@ A small full-stack booking app for day tours in Iceland: browse activities, chec
 ```mermaid
 flowchart LR
   Browser["React + TypeScript (Vite)"] -- "/api (proxied in development)" --> API["Express + TypeScript"]
+  Phone["Guide app (Expo)"] -- "/api/guide, check-in" --> API
   API --> DB[("SQLite")]
 ```
 
-The browser only talks to the API, never to the database. The API validates every input, queries SQLite and answers with JSON. All errors share one format: `{ "error": { "code", "message", "details" } }`.
+The website and the guide app only talk to the API, never to the database. The API validates every input, queries SQLite and answers with JSON. All errors share one format: `{ "error": { "code", "message", "details" } }`.
 
 ## Getting started
 
@@ -68,13 +76,23 @@ npm run dev    # http://localhost:5173
 
 Open http://localhost:5173. In development Vite proxies `/api` to the API, so there is no CORS setup to worry about. No `.env` file is needed: the API reads two optional environment variables, `PORT` (default `3000`) and `DB_PATH` (default `data/reservas.sqlite`).
 
-Useful commands, in both `api` and `web`:
+The guide app (terminal 3, optional):
+
+```bash
+cd mobile
+npm ci
+npm start      # scan the QR code with Expo Go, or press w for the web version
+```
+
+Without `EXPO_PUBLIC_API_URL` it runs on the in-browser demo backend; with `EXPO_PUBLIC_API_URL=http://<your computer's IP>:3000` it uses the API above.
+
+Useful commands, in `api`, `web` and `mobile`:
 
 ```bash
 npm run test          # run the tests
 npm run lint          # ESLint
 npm run format:check  # Prettier, without changing files
-npm run build         # type-check and build
+npm run build         # type-check and build (mobile: npm run typecheck and npm run build:web)
 ```
 
 ## API
@@ -142,7 +160,7 @@ Decisions behind it:
 
 ## Tests and CI
 
-All three packages have unit, API and component tests. GitHub Actions runs the format check, lint, tests and build for the API, the web app and the guide app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
+All three packages have unit, API and component tests, and axe checks the website's pages for accessibility in light and dark mode. GitHub Actions runs the format check, lint, tests and build for the API, the web app and the guide app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
 
 ## Known limitations and next steps
 
