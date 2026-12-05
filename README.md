@@ -10,6 +10,12 @@ A small full-stack booking system for day tours in Iceland, in three parts: a we
 
 > **Demo project.** All activities and data are fictional and not affiliated with any real company. Please do not enter real personal data: names and emails are stored in a local SQLite file.
 
+![An 18-second tour: the tours on the home page, a whale watching trip booked and confirmed, the operator dashboard with its indicators, sea alerts, occupancy heatmap and wave chart, and the guide app checking guests in without signal](docs/demo.gif)
+
+| Tours                                                                                    | Booking                                                                                          | Confirmation                                                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| ![Home page: the tours as cards, with search, category and price filters](docs/home.jpg) | ![A tour page with the booking form: date, spots left, guests, name and email](docs/booking.jpg) | ![The booking confirmed, with its reference code and total](docs/booking-confirmed.jpg) |
+
 ## Features
 
 - Browse activities, filter by category, maximum price and text search. Filters live in the URL, so they survive a reload and can be shared.
