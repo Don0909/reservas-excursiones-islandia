@@ -4,7 +4,7 @@
 
 A small full-stack booking system for day tours in Iceland, in three parts: a website where travellers browse tours, check availability and book a spot; an operator dashboard that shows how full the next two weeks are and which boat trips the sea may cancel; and a phone app the guide uses to check guests in on the pier, even without signal. It is a portfolio project (repository `reservas-excursiones-islandia`), built to practise a modern TypeScript stack and to handle the failure cases that real booking systems have to deal with. **Case study:** [docs/case-study.md](docs/case-study.md): the problem, the decisions, what went wrong and what I would measure.
 
-**Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server) · **Guide app:** https://don0909.github.io/reservas-excursiones-islandia/guide/ (open it on a phone).
+**Live demo:** https://don0909.github.io/reservas-excursiones-islandia/ (runs entirely in the browser with a simulated API, so bookings are not saved on a server) · **Guide app:** https://don0909.github.io/reservas-excursiones-islandia/guide/ (open it on a phone) · **Video walkthrough (2:36, captions):** https://youtu.be/1pUqW59jmKI
 
 **Related project:** [Logn](https://github.com/Don0909/vessel-data-dashboard) ([live demo](https://don0909.github.io/vessel-data-dashboard/)), a fleet console that turns a month of simulated vessel data (speed, impacts and fuel) into alerts for the manager on shore and the skipper on board. This app's [operator dashboard](#operator-dashboard) looks at the same bay from the bookings side: which departures the sea may cancel and whom to contact.
 
