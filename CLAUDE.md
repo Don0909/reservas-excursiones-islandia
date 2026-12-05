@@ -5,11 +5,14 @@ Proyecto de portfolio para candidaturas a Hefring Marine (Product Engineer) y As
 ## Estructura
 - web/: React + TypeScript + Vite + Tailwind v4 + TanStack Query + React Router
 - api/: Express + TypeScript + Zod + node:sqlite (migraciones con PRAGMA user_version)
-- Demo pública: GitHub Pages, con una API simulada en el navegador (web/src/demo)
+- mobile/: app del guía con Expo + React Native + Expo Router; importa tipos y el backend de demo de web/src (alias @web)
+- Demo pública: GitHub Pages, con una API simulada en el navegador (web/src/demo); la app del guía se publica en /guide
 
-## Comandos (en web/ y en api/)
-npm run format, npm run lint, npm run test, npm run build
-Web demo: npm run build:demo
+## Comandos
+- web/ y api/: npm run format, npm run lint, npm run test, npm run build
+- Web demo: npm run build:demo
+- mobile/: npm run format, npm run lint, npm run typecheck, npm run test, npm run build:web; añadir paquetes con npx expo install
+- El .gitignore de la raíz ignora cualquier carpeta data/: no usar ese nombre en el código
 
 ## Reglas
 - La web está en inglés; mis explicaciones, en español
