@@ -34,6 +34,13 @@ export const migrations: Migration[] = [
       UPDATE activities SET max_wave_height_m = 3.0 WHERE slug = 'whale-watching-reykjavik';
     `,
   },
+  {
+    // Hora a la que el guía marcó a la reserva como embarcada; NULL hasta entonces.
+    version: 5,
+    sql: `
+      ALTER TABLE bookings ADD COLUMN checked_in_at TEXT;
+    `,
+  },
 ];
 
 export const latestVersion = migrations.at(-1)?.version ?? 1;

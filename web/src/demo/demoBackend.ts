@@ -29,6 +29,7 @@ interface StoredBooking extends BookingInput {
   status: "confirmed" | "cancelled";
   createdAt: string;
   idempotencyKey?: string;
+  checkedInAt?: string | null;
 }
 
 export interface DemoBackendOptions {
@@ -440,6 +441,114 @@ export function createDemoBackend(options: DemoBackendOptions = {}) {
     return json(200, overview);
   }
 
+  // Igual que las rutas del guía de la API: salidas del día y check-in.
+  function guideDate(params: URLSearchParams): { date?: string; issues: FieldIssue[] } {
+    const issues: FieldIssue[] = [];
+    if (params.getAll("date").length > 1)
+      issues.push({ field: "date", message: "Provide it only once" });
+    const date = params.get("date") ?? toIsoDate(now());
+    if (!isRealDate(date)) {
+      issues.push({ field: "date", message: "must be a real date in YYYY-MM-DD format" });
+    }
+    return issues.length > 0 ? { issues } : { date, issues };
+  }
+
+  function departureOf(activity: Activity, date: string, confirmed: StoredBooking[]) {
+    const sea = seaConditionsFor(date);
+    const limit = waveLimits[activity.slug];
+    const onBoard = confirmed.filter((b) => b.checkedInAt);
+    return {
+      slug: activity.slug,
+      title: activity.title,
+      category: activity.category,
+      maxWaveHeightM: limit ?? null,
+      seaStatus: limit === undefined ? null : seaStatus(sea.waveHeightM, limit),
+      guests: confirmed.reduce((sum, b) => sum + b.guests, 0),
+      bookings: confirmed.length,
+      checkedInGuests: onBoard.reduce((sum, b) => sum + b.guests, 0),
+      checkedInBookings: onBoard.length,
+    };
+  }
+
+  function confirmedOn(activity: Activity, date: string): StoredBooking[] {
+    return bookings.filter(
+      (b) => b.activity.id === activity.id && b.date === date && b.status === "confirmed",
+    );
+  }
+
+  function guideDepartures(params: URLSearchParams): Response {
+    const { date, issues } = guideDate(params);
+    if (date === undefined) return validationError("invalid_query", issues);
+    return json(200, {
+      date,
+      sea: seaConditionsFor(date),
+      departures: activities
+        .map((a) => ({ a, confirmed: confirmedOn(a, date) }))
+        .filter(({ confirmed }) => confirmed.length > 0)
+        .map(({ a, confirmed }) => departureOf(a, date, confirmed)),
+    });
+  }
+
+  function guideDeparture(slug: string, params: URLSearchParams): Response {
+    const { date, issues } = guideDate(params);
+    if (date === undefined) return validationError("invalid_query", issues);
+    const activity = activities.find((a) => a.slug === slug);
+    const confirmed = activity ? confirmedOn(activity, date) : [];
+    if (activity === undefined || confirmed.length === 0) {
+      return apiError(404, "departure_not_found", "No bookings for this tour on that date.");
+    }
+    const byName = [...confirmed].sort(
+      (x, y) =>
+        x.customerName.toLowerCase().localeCompare(y.customerName.toLowerCase()) ||
+        x.referenceCode.localeCompare(y.referenceCode),
+    );
+    return json(200, {
+      date,
+      sea: seaConditionsFor(date),
+      departure: departureOf(activity, date, confirmed),
+      bookings: byName.map((b) => ({
+        referenceCode: b.referenceCode,
+        customerName: b.customerName,
+        guests: b.guests,
+        checkedInAt: b.checkedInAt ?? null,
+      })),
+    });
+  }
+
+  function checkIn(rawCode: string, init: RequestInit): Response {
+    const body = readJsonBody(init);
+    if (!body.ok) return body.response;
+    const record = asRecord(body.value);
+    if (record === undefined)
+      return validationError("invalid_body", [{ field: "", message: "Expected an object" }]);
+    const issues = unknownKeyIssues(record, ["checkedIn", "at"]);
+    if (typeof record.checkedIn !== "boolean") {
+      issues.push({ field: "checkedIn", message: "Expected a boolean" });
+    }
+    let at = now().toISOString();
+    if (record.at !== undefined) {
+      const parsed = typeof record.at === "string" ? Date.parse(record.at) : NaN;
+      if (Number.isNaN(parsed)) issues.push({ field: "at", message: "Invalid ISO datetime" });
+      else if (parsed > now().getTime() + 5 * 60 * 1000)
+        issues.push({ field: "at", message: "cannot be in the future" });
+      else at = new Date(parsed).toISOString();
+    }
+    if (issues.length > 0) return validationError("invalid_body", issues);
+
+    const code = rawCode.trim().toUpperCase();
+    const found = bookings.find((b) => b.referenceCode === code);
+    if (found === undefined) return apiError(404, "booking_not_found", "Booking not found.");
+    if (found.status !== "confirmed") {
+      return apiError(409, "booking_cancelled", "This booking was cancelled.");
+    }
+    if (record.checkedIn === false) found.checkedInAt = null;
+    else if (!found.checkedInAt || at < found.checkedInAt) found.checkedInAt = at;
+    return json(200, {
+      referenceCode: found.referenceCode,
+      checkedInAt: found.checkedInAt ?? null,
+    });
+  }
+
   function handle(method: string, url: URL, init: RequestInit): Response {
     const path = url.pathname;
 
@@ -462,6 +571,26 @@ export function createDemoBackend(options: DemoBackendOptions = {}) {
       return activity === undefined
         ? apiError(404, "activity_not_found", "Activity not found.")
         : json(200, activity);
+    }
+
+    if (method === "GET" && path === "/api/guide/departures") {
+      return guideDepartures(url.searchParams);
+    }
+    const guideSlug = /^\/api\/guide\/departures\/([^/]+)$/.exec(path);
+    if (method === "GET" && guideSlug !== null) {
+      try {
+        return guideDeparture(decodeURIComponent(guideSlug[1] ?? ""), url.searchParams);
+      } catch {
+        return apiError(404, "departure_not_found", "No bookings for this tour on that date.");
+      }
+    }
+    const checkInCode = /^\/api\/bookings\/([^/]+)\/check-in$/.exec(path);
+    if (method === "PUT" && checkInCode !== null) {
+      try {
+        return checkIn(decodeURIComponent(checkInCode[1] ?? ""), init);
+      } catch {
+        return apiError(404, "booking_not_found", "Booking not found.");
+      }
     }
 
     if (method === "POST" && path === "/api/bookings") return createBooking(init);
