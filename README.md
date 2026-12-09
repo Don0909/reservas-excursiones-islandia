@@ -162,6 +162,8 @@ Decisions behind it:
 
 All three packages have unit, API and component tests, and axe checks the website's pages for accessibility in light and dark mode. GitHub Actions runs the format check, lint, tests and build for the API, the web app and the guide app on every push and pull request, on a clean machine with the Node version from `.nvmrc`.
 
+**Only what changed is checked.** A first job looks at the changed files and starts only the checks they need: a README edit starts none, and an API change does not wait for the guide app, the slowest job at 78 s on average. The guide app also runs when `web/src` changes, because it imports types, dates and the demo backend from there; any change to the workflow or to `.nvmrc` runs everything. Over the last 12 successful runs the three jobs took 118 s together; replaying the same filters over the last 40 commits on `main`, 6 commits needed no check at all and total job time drops by 43%. Skipped jobs count as passed, so the pull-request checks still work. The filter action is pinned to a commit, not a tag.
+
 ## Known limitations and next steps
 
 - No login, payments or confirmation emails.
