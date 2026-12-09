@@ -13,8 +13,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which of the three parts a change touches, so a README edit runs no
+  # checks and a change to the API does not wait for the guide app to build.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+      guide: ${{ steps.filter.outputs.guide }}
+    steps:
+      - uses: actions/checkout@v5
+      # Pinned to the commit of v4.0.3: a moved tag cannot change what runs here.
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - '.github/workflows/ci.yml'
+              - '.nvmrc'
+            api:
+              - *shared
+              - 'api/**'
+            web:
+              - *shared
+              - 'web/**'
+            # The guide app imports types, dates and the demo backend from web/src.
+            guide:
+              - *shared
+              - 'mobile/**'
+              - 'web/src/**'
+
   api:
     name: API
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -35,6 +72,8 @@ jobs:
 
   web:
     name: Web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -55,6 +94,8 @@ jobs:
 
   guide:
     name: Guide app
+    needs: changes
+    if: needs.changes.outputs.guide == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
